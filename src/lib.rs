@@ -29,6 +29,17 @@ fn invalid(message: impl Into<String>) -> Error {
     Error::Invalid(message.into())
 }
 
+fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    fs::File::open(path)?
+        .take(limit + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(invalid("Metadata file exceeds its size limit"));
+    }
+    Ok(bytes)
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileEntry {
@@ -69,6 +80,8 @@ pub fn safe_relative(value: &str) -> Result<PathBuf> {
     for part in value.split('/') {
         let stem = part.split('.').next().unwrap_or("").to_ascii_uppercase();
         if part.is_empty()
+            || part == "."
+            || part.chars().any(char::is_control)
             || part.ends_with(['.', ' '])
             || [
                 "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7",
@@ -120,13 +133,13 @@ pub fn verified_manifest(path: &Path, signature: &Path, trusted_key: &str) -> Re
     if fs::metadata(path)?.len() > MAX_MANIFEST {
         return Err(invalid("Manifest too large"));
     }
-    let bytes = fs::read(path)?;
+    let bytes = read_bounded(path, MAX_MANIFEST)?;
     let key_bytes: [u8; 32] = hex::decode(trusted_key.trim())
         .map_err(|_| invalid("Public key must be hexadecimal"))?
         .try_into()
         .map_err(|_| invalid("Public key must be 32 bytes"))?;
     let key = VerifyingKey::from_bytes(&key_bytes).map_err(|_| invalid("Invalid public key"))?;
-    let sig = Signature::from_slice(&fs::read(signature)?)
+    let sig = Signature::from_slice(&read_bounded(signature, 64)?)
         .map_err(|_| invalid("Signature must be 64 raw bytes"))?;
     key.verify_strict(&bytes, &sig)
         .map_err(|_| invalid("Manifest signature rejected"))?;
@@ -161,6 +174,18 @@ pub fn validate_manifest(manifest: &Manifest) -> Result<()> {
     let mut paths = HashSet::new();
     for file in &manifest.files {
         safe_relative(&file.path)?;
+        let lower = file.path.to_ascii_lowercase();
+        if lower
+            .split('/')
+            .any(|part| matches!(part, ".git" | ".aws" | ".env" | "id_rsa" | "id_ed25519"))
+            || [".key", ".pem", ".p12", ".pfx", ".jks", ".keystore"]
+                .iter()
+                .any(|extension| lower.ends_with(extension))
+        {
+            return Err(invalid(
+                "Signing material or credential files must not be included in packages",
+            ));
+        }
         if file.path.eq_ignore_ascii_case(RECEIPT)
             || !paths.insert(file.path.to_ascii_lowercase())
             || file.bytes > MAX_FILE
@@ -208,9 +233,9 @@ pub fn installed(target: &Path) -> Result<Option<Receipt>> {
         }
     }
     let receipt: Receipt =
-        serde_json::from_slice(&fs::read(target.join(RECEIPT)).map_err(|_| {
-            invalid("Existing directory is not a Yasomi installation; choose a new directory")
-        })?)?;
+        serde_json::from_slice(&read_bounded(&target.join(RECEIPT), MAX_MANIFEST).map_err(
+            |_| invalid("Existing directory is not a Yasomi installation; choose a new directory"),
+        )?)?;
     if receipt.application != "org.yasomi.image-search" {
         return Err(invalid("Unrecognized installation receipt"));
     }
@@ -255,10 +280,16 @@ pub fn install(
         ));
     }
     let stage = parent.join(format!(".{target_name}-stage"));
-    let backup = parent.join(format!(".{target_name}-backup"));
+    let mut backup = parent.join(format!(".{target_name}-backup"));
+    for index in 1..=1000 {
+        if !backup.exists() {
+            break;
+        }
+        backup = parent.join(format!(".{target_name}-backup-{index}"));
+    }
     if stage.exists() || backup.exists() {
         return Err(invalid(
-            "A staging or backup directory exists. Inspect it before retrying",
+            "An interrupted staging directory or too many retained backups exist. Inspect them before retrying",
         ));
     }
     let files: Vec<_> = manifest
@@ -351,17 +382,25 @@ pub fn uninstall(target: &Path) -> Result<()> {
         }
     }
     fs::remove_file(target.join(RECEIPT))?;
-    // Only empty directories are removed; user data is not recursively deleted.
-    fn empty_dirs(path: &Path) -> std::io::Result<()> {
-        for child in fs::read_dir(path)? {
-            let child = child?;
-            if child.file_type()?.is_dir() {
-                empty_dirs(&child.path())?;
-            }
+    // Visit only directories implied by tracked paths. Never walk untracked user
+    // directories or junctions, even if they happen to be empty.
+    let mut directories = HashSet::new();
+    for file in &receipt.files {
+        let relative = safe_relative(file)?;
+        let mut parent = relative.parent();
+        while let Some(path) = parent.filter(|p| !p.as_os_str().is_empty()) {
+            directories.insert(path.to_path_buf());
+            parent = path.parent();
         }
-        let _ = fs::remove_dir(path);
-        Ok(())
     }
-    empty_dirs(target)?;
+    let mut directories: Vec<_> = directories.into_iter().collect();
+    directories.sort_by_key(|path| std::cmp::Reverse(path.components().count()));
+    for relative in directories {
+        if target.join(&relative).exists() {
+            no_links(target, &relative)?;
+            let _ = fs::remove_dir(target.join(relative));
+        }
+    }
+    let _ = fs::remove_dir(target);
     Ok(())
 }

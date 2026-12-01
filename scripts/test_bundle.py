@@ -31,5 +31,17 @@ class BundleTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bundle(root / 'payload', root / 'out', '../escape', 'linux', 'x86_64')
 
+    def test_rejects_signing_keys_and_recursive_output(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = pathlib.Path(name)
+            payload = root / 'payload'
+            (payload / 'rust').mkdir(parents=True)
+            (payload / 'rust/publisher.key').write_text('never package private signing material')
+            with self.assertRaises(ValueError):
+                bundle(payload, root / 'out', '0.1.0', 'windows', 'x86_64')
+            self.assertFalse((root / 'out').exists())
+            with self.assertRaises(ValueError):
+                bundle(payload, payload / 'out', '0.1.0', 'windows', 'x86_64')
+
 if __name__ == '__main__':
     unittest.main()

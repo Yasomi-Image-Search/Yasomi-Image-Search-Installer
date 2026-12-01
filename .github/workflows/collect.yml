@@ -1,0 +1,44 @@
+name: Collect verified client artifacts
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Client edition
+        required: true
+        type: choice
+        options: [rust, flutter, mobile]
+      run_id:
+        description: Exact successful client workflow run ID
+        required: true
+        type: string
+      commit:
+        description: Full expected source commit SHA
+        required: true
+        type: string
+      artifact:
+        description: Exact intermediate artifact name
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Require narrow cross-repository read credential
+        env:
+          GH_TOKEN: ${{ secrets.YASOMI_ARTIFACT_READ_TOKEN }}
+        run: test -n "$GH_TOKEN"
+      - name: Download exact successful artifacts without execution
+        env:
+          GH_TOKEN: ${{ secrets.YASOMI_ARTIFACT_READ_TOKEN }}
+          CLIENT_EDITION: ${{ inputs.edition }}
+          CLIENT_RUN: ${{ inputs.run_id }}
+          CLIENT_SHA: ${{ inputs.commit }}
+          CLIENT_ARTIFACT: ${{ inputs.artifact }}
+        run: python scripts/collect.py "$CLIENT_EDITION" "$CLIENT_RUN" "$CLIENT_SHA" "$CLIENT_ARTIFACT" collected
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: collected-${{ inputs.edition }}
+          path: collected/

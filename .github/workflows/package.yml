@@ -1,0 +1,101 @@
+name: Prepare verified package candidates
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Client edition
+        required: true
+        type: choice
+        options: [rust, flutter, mobile]
+      platform:
+        description: Target platform of the collected build
+        required: true
+        type: choice
+        options: [windows, linux, android]
+      architecture:
+        description: Target architecture (Android ABIs are inspected from artifacts)
+        required: true
+        type: choice
+        options: [x86_64, aarch64]
+      version:
+        description: Semantic version of this candidate
+        required: true
+        type: string
+      run_id:
+        description: Exact successful trusted client workflow run ID
+        required: true
+        type: string
+      commit:
+        description: Full expected client source commit
+        required: true
+        type: string
+      artifact:
+        description: Exact intermediate client artifact name
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
+    env:
+      CLIENT_EDITION: ${{ inputs.edition }}
+      TARGET_PLATFORM: ${{ inputs.platform }}
+      TARGET_ARCH: ${{ inputs.architecture }}
+      RELEASE_VERSION: ${{ inputs.version }}
+      CLIENT_RUN: ${{ inputs.run_id }}
+      CLIENT_SHA: ${{ inputs.commit }}
+      CLIENT_ARTIFACT: ${{ inputs.artifact }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Validate edition/platform combination
+        shell: bash
+        run: |
+          if [ "$CLIENT_EDITION" = mobile ]; then
+            test "$TARGET_PLATFORM" = android
+          else
+            test "$TARGET_PLATFORM" != android
+          fi
+      - name: Test packaging logic
+        run: python -m unittest discover -s scripts -p 'test_*.py'
+      - name: Collect exact successful build with provenance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.YASOMI_ARTIFACT_READ_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN"
+          python scripts/collect.py "$CLIENT_EDITION" "$CLIENT_RUN" "$CLIENT_SHA" "$CLIENT_ARTIFACT" collected
+      - name: Build and verify Windows installer
+        if: inputs.platform == 'windows'
+        run: |
+          cargo test --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --locked --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item target/release/yasomi-setup.exe "collected/payload/$env:CLIENT_EDITION/yasomi-setup.exe"
+          Copy-Item LICENSE "collected/payload/$env:CLIENT_EDITION/INSTALLER-LICENSE"
+      - name: Prepare Windows portable candidate
+        if: inputs.platform == 'windows'
+        shell: bash
+        run: python scripts/bundle.py collected/payload candidate --version "$RELEASE_VERSION" --platform windows --arch "$TARGET_ARCH"
+      - name: Prepare Linux package inputs and DEB/RPM candidates
+        if: inputs.platform == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm dpkg-dev
+          python scripts/linux_packages.py "collected/payload/$CLIENT_EDITION" candidate --edition "$CLIENT_EDITION" --version "$RELEASE_VERSION" --arch "$TARGET_ARCH" --deb --rpm
+          dpkg-deb --info candidate/*.deb
+          dpkg-deb --contents candidate/*.deb
+          rpm -qpi candidate/rpmbuild/RPMS/*/*.rpm
+      - name: Prepare Android candidate inventory
+        if: inputs.platform == 'android'
+        shell: bash
+        run: python scripts/android_artifacts.py collected/payload/mobile candidate --version "$RELEASE_VERSION"
+      - name: Retain exact source provenance
+        shell: bash
+        run: cp collected/origin.json candidate/source-provenance.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: package-candidate-${{ inputs.edition }}-${{ inputs.platform }}-${{ inputs.architecture }}
+          path: candidate/

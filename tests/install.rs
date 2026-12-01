@@ -34,6 +34,8 @@ fn rejects_traversal_and_windows_special_paths() {
         "a/b ",
         "a:b",
         "a/*.exe",
+        "a/./b",
+        "a/control\nname",
     ] {
         assert!(safe_relative(path).is_err(), "{path}");
     }
@@ -64,13 +66,24 @@ fn clean_install_upgrade_and_uninstall_preserve_user_data() {
         fs::read(tmp.path().join(".installed-backup/preferences.json")).unwrap(),
         b"private preferences"
     );
+    // A second upgrade keeps both earlier versions without deleting user data.
+    manifest = package(&payload, b"third binary");
+    manifest.version = "0.3.0".into();
+    install(&manifest, &payload, &target, &["rust"], |_, _| {}).unwrap();
+    assert_eq!(
+        fs::read(tmp.path().join(".installed-backup-1/rust/yasomi.exe")).unwrap(),
+        b"second binary"
+    );
+    assert_eq!(installed(&target).unwrap().unwrap().version, "0.3.0");
     fs::write(target.join("user-favorites.json"), b"favorites").unwrap();
+    fs::create_dir(target.join("untracked-empty-directory")).unwrap();
     uninstall(&target).unwrap();
     assert!(!target.join("rust/yasomi.exe").exists());
     assert_eq!(
         fs::read(target.join("user-favorites.json")).unwrap(),
         b"favorites"
     );
+    assert!(target.join("untracked-empty-directory").is_dir());
 }
 #[test]
 fn corrupted_upgrade_keeps_previous_installation() {
@@ -129,6 +142,8 @@ fn rejects_duplicate_paths_reserved_receipt_and_missing_edition() {
     );
     manifest.files[0].path = "yasomi-install.json".into();
     assert!(validate_manifest(&manifest).is_err());
+    manifest.files[0].path = "rust/publisher.key".into();
+    assert!(validate_manifest(&manifest).is_err());
 }
 
 #[test]
@@ -155,6 +170,9 @@ fn verifies_exact_signed_bytes_and_rejects_tampering() {
     fs::write(&signature_path, key.sign(&bytes).to_bytes()).unwrap();
     let public = hex::encode(key.verifying_key().as_bytes());
     assert!(verified_manifest(&manifest_path, &signature_path, &public).is_ok());
+    fs::write(&signature_path, [0; 65]).unwrap();
+    assert!(verified_manifest(&manifest_path, &signature_path, &public).is_err());
+    fs::write(&signature_path, key.sign(&bytes).to_bytes()).unwrap();
     fs::write(&manifest_path, b"{}").unwrap();
     assert!(verified_manifest(&manifest_path, &signature_path, &public).is_err());
 }

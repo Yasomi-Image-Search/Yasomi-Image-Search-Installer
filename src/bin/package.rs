@@ -13,6 +13,13 @@ fn walk(
     for item in fs::read_dir(path)? {
         let item = item?;
         let kind = item.file_type()?;
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if fs::symlink_metadata(item.path())?.file_attributes() & 0x400 != 0 {
+                return Err("Package must not contain Windows reparse points".into());
+            }
+        }
         if kind.is_symlink() {
             return Err("Package must not contain links".into());
         }

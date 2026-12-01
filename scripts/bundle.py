@@ -9,16 +9,23 @@ import shutil
 import zipfile
 import uuid
 
+def reject_secrets(path: pathlib.Path):
+    if path.suffix.lower() in ('.key', '.pem', '.p12', '.pfx', '.jks', '.keystore') or path.name.lower() in ('.env', 'id_rsa', 'id_ed25519') or any(part in ('.git', '.aws') for part in path.parts):
+        raise ValueError('Signing keys, credential files and repository metadata must not enter payloads')
+
 def bundle(payload: pathlib.Path, output: pathlib.Path, version: str, platform: str, arch: str):
     if not all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._+-]{0,100}', value) for value in (version, platform, arch)):
         raise ValueError('Unsafe version or platform identifier')
     if not payload.is_dir() or output.exists():
         raise ValueError('Payload must exist and output must be a new directory')
+    if payload.resolve() in output.resolve().parents:
+        raise ValueError('Output must not be inside the source payload')
     files = sorted(p for p in payload.rglob('*') if p.is_file())
     if not files:
         raise ValueError('Empty payload')
     entries = []
     for path in files:
+        reject_secrets(path.relative_to(payload))
         if path.is_symlink() or path.is_junction() or any(parent.is_symlink() or parent.is_junction() for parent in path.parents):
             raise ValueError('Symlinks are prohibited')
         relative = path.relative_to(payload).as_posix()

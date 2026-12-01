@@ -1,11 +1,27 @@
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+
 use slint::ComponentHandle;
 use std::path::PathBuf;
 use yasomi_installer::{install, installed, uninstall, verified_manifest};
 slint::include_modules!();
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    #[cfg(windows)]
+    if yasomi_installer::platform::relaunch_uninstaller_if_needed(&args)? {
+        return Ok(());
+    }
     let ui = SetupWindow::new()?;
     ui.set_windows_shortcuts(cfg!(windows));
+    let publisher_key = option_env!("YASOMI_RELEASE_PUBLIC_KEY").unwrap_or("");
+    ui.set_public_key(publisher_key.into());
+    ui.set_publisher_configured(!publisher_key.is_empty());
+    if let Some(directory) = std::env::current_exe()?.parent() {
+        ui.set_package_directory(directory.to_string_lossy().as_ref().into());
+    }
+    if publisher_key.is_empty() {
+        ui.set_status("Choose your editions and installation location. Production installation becomes available in an authenticated release build.".into());
+    }
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
@@ -20,6 +36,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .as_ref()
             .into(),
     );
+    if args.first().is_some_and(|arg| arg == "--uninstall") {
+        if args.len() != 2 && !(args.len() == 3 && args[2] == "--temporary-uninstaller") {
+            return Err("Usage: yasomi-setup --uninstall INSTALL_DIRECTORY".into());
+        }
+        ui.set_destination(args[1].to_string_lossy().as_ref().into());
+        ui.set_status(
+            "Review the installation directory, then click Uninstall files twice to confirm."
+                .into(),
+        );
+    }
     let weak = ui.as_weak();
     ui.on_install_requested(move || {
         let Some(ui) = weak.upgrade() else { return };
@@ -77,6 +103,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             warnings.push(error.to_string());
                         }
                     }
+                    #[cfg(windows)]
+                    {
+                        let installer = if rust { "rust/yasomi-setup.exe" } else { "flutter/yasomi-setup.exe" };
+                        if let Ok(Some(receipt)) = installed(&destination)
+                            && receipt.files.iter().any(|file| file == installer)
+                            && let Err(error) = yasomi_installer::platform::register_uninstall(&destination, installer) {
+                            warnings.push(error.to_string());
+                        }
+                    }
                     if warnings.is_empty() { "Installation complete. Preferences outside the application directory were preserved.".to_string() }
                     else { format!("Installed successfully. Optional actions need attention: {}", warnings.join("; ")) }
                 }
@@ -102,10 +137,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             let _ = weak.upgrade_in_event_loop(move |ui| {
                 ui.set_busy(false);
-                ui.set_status(message.into());
+                ui.set_installed_version(message.into());
             });
         });
     });
+    ui.invoke_inspect_requested();
     let weak = ui.as_weak();
     // A second click is an explicit confirmation; editing the path resets it.
     let confirmation = std::rc::Rc::new(std::cell::RefCell::new(None::<String>));
@@ -127,6 +163,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::thread::spawn(move || {
             let message = match uninstall(&destination) {
                 Ok(()) => {
+                    #[cfg(windows)]
+                    if let Err(error) =
+                        yasomi_installer::platform::unregister_uninstall(&destination)
+                    {
+                        let _ = weak.upgrade_in_event_loop(move |ui| {
+                            ui.set_busy(false);
+                            ui.set_status(
+                                format!(
+                                    "Files removed; uninstall registration needs attention: {error}"
+                                )
+                                .into(),
+                            );
+                        });
+                        return;
+                    }
                     "Application files removed. Untracked data and preferences were preserved."
                         .into()
                 }
@@ -147,5 +198,41 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
     }
     ui.run()?;
+    #[cfg(windows)]
+    if args.iter().any(|arg| arg == "--temporary-uninstaller") {
+        yasomi_installer::platform::cleanup_temporary_uninstaller()?;
+    }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_setup_defaults_and_install_gates() {
+        i_slint_backend_testing::init_no_event_loop();
+        let ui = SetupWindow::new().unwrap();
+        assert!(ui.get_rust_edition());
+        assert!(!ui.get_flutter_edition());
+        assert!(!ui.get_advanced_import());
+        assert!(!ui.get_can_install());
+        ui.set_advanced_import(true);
+        ui.set_package_directory("test-package".into());
+        assert!(!ui.get_can_install());
+        ui.set_public_key("a".repeat(64).into());
+        assert!(ui.get_can_install());
+        ui.set_busy(true);
+        assert!(!ui.get_can_install());
+        ui.set_busy(false);
+        ui.set_rust_edition(false);
+        assert!(!ui.get_can_install());
+        ui.set_flutter_edition(true);
+        assert!(ui.get_can_install());
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let observed = calls.clone();
+        ui.on_inspect_requested(move || observed.set(observed.get() + 1));
+        ui.invoke_inspect_requested();
+        assert_eq!(calls.get(), 1);
+    }
 }
