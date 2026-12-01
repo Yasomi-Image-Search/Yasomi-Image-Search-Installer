@@ -3,6 +3,8 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  secrets:
+    uses: Yasomi-Image-Search/.github/.github/workflows/secret-scan.yml@e0891e02d50bc1dbdd488406a68cd2749e928a5b
   native:
     strategy:
       matrix:
@@ -41,4 +43,11 @@ jobs:
       - run: cargo install cargo-audit --version 0.23.0 --locked
       - run: cargo audit
       - run: cargo install cargo-cyclonedx --version 0.5.10 --locked
-      - run: cargo cyclonedx --all
+      - run: cargo cyclonedx --all --format json --target all --spec-version 1.6 --override-filename installer-dependencies
+      - run: python scripts/license_inventory.py dependency-notices
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: installer-dependency-compliance
+          path: |
+            installer-dependencies.json
+            dependency-notices/
