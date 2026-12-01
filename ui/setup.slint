@@ -1,0 +1,66 @@
+import { Button, CheckBox, LineEdit, ProgressIndicator, VerticalBox, HorizontalBox, Palette } from "std-widgets.slint";
+
+component Panel inherits Rectangle {
+    background: @linear-gradient(120deg, #18141f, #101014);
+    border-color: #27232e;
+    border-width: 1px;
+    border-radius: 16px;
+}
+export component SetupWindow inherits Window {
+    init => { Palette.color-scheme = ColorScheme.dark; }
+    title: "Yasomi • Setup";
+    background: #000000;
+    min-width: 720px;
+    min-height: 730px;
+    preferred-width: 820px;
+    preferred-height: 800px;
+    in-out property <string> destination;
+    in-out property <string> package-directory;
+    in-out property <string> public-key;
+    in-out property <bool> rust-edition: true;
+    in-out property <bool> flutter-edition: false;
+    in-out property <bool> desktop-shortcut: false;
+    in-out property <bool> menu-shortcut: false;
+    in-out property <bool> launch-after: false;
+    in property <bool> windows-shortcuts: false;
+    in-out property <bool> busy: false;
+    in-out property <float> progress: 0;
+    in-out property <string> status: "Select an authenticated, signed release package to begin.";
+    callback install-requested();
+    callback inspect-requested();
+    callback uninstall-requested();
+    VerticalBox {
+        padding: 32px; spacing: 18px;
+        Text { text: "YASOMI"; color: #a78bfa; font-size: 15px; font-weight: 700; }
+        Text { text: "A new way to discover."; color: #f5f5f5; font-size: 30px; font-weight: 700; }
+        Text { text: "Native. Private. Yours."; color: #a1a1aa; font-size: 16px; }
+        Panel { height: 118px;
+            VerticalBox { padding: 20px; spacing: 10px;
+                CheckBox { text: "Rust + Slint — lightweight flagship"; checked <=> root.rust-edition; enabled: !root.busy; }
+                CheckBox { text: "Flutter — desktop edition"; checked <=> root.flutter-edition; enabled: !root.busy; }
+            }
+        }
+        Text { text: "Signed release package directory"; color: #f5f5f5; }
+        LineEdit { text <=> root.package-directory; placeholder-text: "Directory containing manifest.json, manifest.sig and payload/"; enabled: !root.busy; }
+        Text { text: "Trusted publisher public key (64 hexadecimal characters)"; color: #f5f5f5; }
+        LineEdit { text <=> root.public-key; placeholder-text: "Obtain independently from the authenticated publisher"; enabled: !root.busy; }
+        Text { text: "Installation directory"; color: #f5f5f5; }
+        LineEdit { text <=> root.destination; enabled: !root.busy; }
+        Text { text: "Per-user installation • No administrator privileges requested"; color: #a1a1aa; }
+        HorizontalBox {
+            CheckBox { text: "Desktop shortcut"; checked <=> root.desktop-shortcut; enabled: !root.busy && root.windows-shortcuts; }
+            CheckBox { text: "Start Menu shortcut"; checked <=> root.menu-shortcut; enabled: !root.busy && root.windows-shortcuts; }
+            CheckBox { text: "Launch after install"; checked <=> root.launch-after; enabled: !root.busy; }
+        }
+        ProgressIndicator { progress: root.progress; }
+        Text { text: root.status; color: #c084fc; wrap: word-wrap; min-height: 55px; }
+        HorizontalBox {
+            spacing: 12px;
+            Button { text: "Detect version"; enabled: !root.busy; clicked => { root.inspect-requested(); } }
+            Button { text: "Uninstall files"; enabled: !root.busy; clicked => { root.uninstall-requested(); } }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            Button { text: root.busy ? "Working…" : "Verify & install"; enabled: !root.busy; clicked => { root.install-requested(); } }
+        }
+        Text { text: "Uninstall removes tracked application files only. Local preferences remain."; color: #a1a1aa; wrap: word-wrap; }
+    }
+}
