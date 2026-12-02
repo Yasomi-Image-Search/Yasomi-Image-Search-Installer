@@ -10,13 +10,21 @@ import shutil
 import subprocess
 
 
-def collect(output: pathlib.Path):
+def collect(output: pathlib.Path, manifest_path=None, target=None):
     if output.exists():
         raise ValueError('License inventory destination must be new')
-    metadata = json.loads(subprocess.check_output(['cargo', 'metadata', '--locked', '--format-version', '1'], text=True, encoding='utf-8'))
+    command = ['cargo', 'metadata', '--locked', '--format-version', '1']
+    if manifest_path:
+        command.extend(['--manifest-path', str(pathlib.Path(manifest_path).resolve())])
+    if target:
+        command.extend(['--filter-platform', target])
+    metadata = json.loads(subprocess.check_output(command, text=True, encoding='utf-8'))
+    resolved = {node['id'] for node in metadata.get('resolve', {}).get('nodes', [])} if target else None
     output.mkdir(parents=True)
     inventory = []
     for package in metadata['packages']:
+        if resolved is not None and package['id'] not in resolved:
+            continue
         source = pathlib.Path(package['manifest_path']).parent
         files = set()
         if package.get('license_file'):
@@ -49,4 +57,7 @@ def collect(output: pathlib.Path):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=pathlib.Path)
-    collect(parser.parse_args().output)
+    parser.add_argument('--manifest-path', type=pathlib.Path)
+    parser.add_argument('--target', help='Cargo target triple for a target-specific notice inventory')
+    args = parser.parse_args()
+    collect(args.output, args.manifest_path, args.target)

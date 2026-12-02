@@ -13,6 +13,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let ui = SetupWindow::new()?;
     ui.set_windows_shortcuts(cfg!(windows));
+    ui.set_updates_supported(cfg!(feature = "updates"));
+    if args.iter().any(|arg| arg == "--advanced-import") {
+        ui.set_advanced_import(true);
+    }
     let publisher_key = option_env!("YASOMI_RELEASE_PUBLIC_KEY").unwrap_or("");
     ui.set_public_key(publisher_key.into());
     ui.set_publisher_configured(!publisher_key.is_empty());
@@ -36,6 +40,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .as_ref()
             .into(),
     );
+    if let Some(pair) = args.windows(2).find(|a| a[0] == "--destination") {
+        ui.set_destination(pair[1].to_string_lossy().as_ref().into());
+    }
     if args.first().is_some_and(|arg| arg == "--uninstall") {
         if args.len() != 2 && !(args.len() == 3 && args[2] == "--temporary-uninstaller") {
             return Err("Usage: yasomi-setup --uninstall INSTALL_DIRECTORY".into());
@@ -143,6 +150,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     ui.invoke_inspect_requested();
     let weak = ui.as_weak();
+    ui.on_open_releases_requested(move || {
+        let weak = weak.clone();
+        std::thread::spawn(move || {
+            if let Err(error) = yasomi_installer::platform::open_releases() {
+                let _ = weak.upgrade_in_event_loop(move |ui| {
+                    ui.set_status(format!("Could not open the releases page: {error}").into())
+                });
+            }
+        });
+    });
+    let weak = ui.as_weak();
     // A second click is an explicit confirmation; editing the path resets it.
     let confirmation = std::rc::Rc::new(std::cell::RefCell::new(None::<String>));
     ui.on_uninstall_requested(move || {
@@ -163,6 +181,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::thread::spawn(move || {
             let message = match uninstall(&destination) {
                 Ok(()) => {
+                    if let Err(error) = yasomi_installer::platform::remove_shortcuts(&destination) {
+                        let _ = weak.upgrade_in_event_loop(move |ui| {
+                            ui.set_busy(false);
+                            ui.set_status(
+                                format!("Files removed; shortcut cleanup needs attention: {error}")
+                                    .into(),
+                            );
+                        });
+                        return;
+                    }
                     #[cfg(windows)]
                     if let Err(error) =
                         yasomi_installer::platform::unregister_uninstall(&destination)
@@ -189,15 +217,65 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             });
         });
     });
+    #[cfg(feature = "updates")]
+    {
+        let weak = ui.as_weak();
+        ui.on_update_check_requested(move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let channel = if ui.get_prerelease_updates() { yasomi_installer::updates::Channel::Prerelease } else { yasomi_installer::updates::Channel::Stable };
+            ui.set_busy(true);
+            ui.set_status("Checking authenticated release metadata…".into());
+            let weak = ui.as_weak();
+            std::thread::spawn(move || {
+                let message = match yasomi_installer::updates::check(env!("CARGO_PKG_VERSION"), channel, option_env!("YASOMI_RELEASE_PUBLIC_KEY").unwrap_or("")) {
+                    Ok(Some(release)) => {
+                        if release.assets.iter().any(|asset| asset.edition == "installer" && asset.platform == std::env::consts::OS && asset.architecture == std::env::consts::ARCH) {
+                            format!("Version {} is available. {} Open the Installer repository's Releases page to review and download it.", release.version, release.release_notes.chars().take(240).collect::<String>())
+                        } else { format!("Version {} exists, but no installer package matches this system.", release.version) }
+                    },
+                    Ok(None) => "No newer release is available in this channel.".into(),
+                    Err(error) => format!("Update check stopped: {error}"),
+                };
+                let _ = weak.upgrade_in_event_loop(move |ui| { ui.set_busy(false); ui.set_status(message.into()); });
+            });
+        });
+    }
+    let snapshot_worker = std::sync::Arc::new(std::sync::Mutex::new(None));
     if std::env::args().any(|arg| arg == "--smoke-test") {
         let weak = ui.as_weak();
+        let worker = snapshot_worker.clone();
+        let snapshot_path = args
+            .windows(2)
+            .find(|a| a[0] == "--snapshot")
+            .map(|a| PathBuf::from(&a[1]));
         slint::Timer::single_shot(std::time::Duration::from_millis(500), move || {
             if let Some(ui) = weak.upgrade() {
+                if let Some(path) = snapshot_path {
+                    let pixels = ui
+                        .window()
+                        .take_snapshot()
+                        .map(|pixels| (pixels.width(), pixels.height(), pixels.as_bytes().to_vec()))
+                        .map_err(|e| e.to_string());
+                    *worker.lock().expect("snapshot worker") =
+                        Some(std::thread::spawn(move || -> Result<(), String> {
+                            let (width, height, bytes) = pixels?;
+                            let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
+                            let mut encoder = png::Encoder::new(file, width, height);
+                            encoder.set_color(png::ColorType::Rgba);
+                            encoder.set_depth(png::BitDepth::Eight);
+                            let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
+                            writer.write_image_data(&bytes).map_err(|e| e.to_string())?;
+                            Ok(())
+                        }));
+                }
                 let _ = ui.hide();
             }
         });
     }
     ui.run()?;
+    if let Some(worker) = snapshot_worker.lock().expect("snapshot worker").take() {
+        worker.join().map_err(|_| "Snapshot encoder stopped")??;
+    }
     #[cfg(windows)]
     if args.iter().any(|arg| arg == "--temporary-uninstaller") {
         yasomi_installer::platform::cleanup_temporary_uninstaller()?;

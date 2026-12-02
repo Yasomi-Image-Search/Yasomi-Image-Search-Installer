@@ -6,8 +6,9 @@ rust-version = "1.95"
 license = "GPL-3.0-or-later"
 
 [features]
-default = ["gui"]
-gui = ["dep:slint", "dep:slint-build"]
+default = ["gui", "updates"]
+gui = ["dep:slint", "dep:slint-build", "dep:png"]
+updates = ["dep:reqwest"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -17,7 +18,9 @@ hex = "0.4"
 thiserror = "2"
 semver = "1"
 ed25519-dalek = { version = "=3.0.0", features = ["signature"] }
+reqwest = { version = "=0.12.28", optional = true, default-features = false, features = ["blocking", "rustls-tls"] }
 slint = { version = "=1.19.1", optional = true, default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "renderer-software", "compat-1-2"] }
+png = { version = "=0.18.1", optional = true }
 
 [build-dependencies]
 slint-build = { version = "=1.19.1", optional = true }
@@ -34,3 +37,12 @@ required-features = ["gui"]
 [[bin]]
 name = "yasomi-package"
 path = "src/bin/package.rs"
+
+[[bin]]
+name = "yasomi-install"
+path = "src/bin/install.rs"
+
+[[bin]]
+name = "yasomi-update"
+path = "src/bin/update.rs"
+required-features = ["updates"]

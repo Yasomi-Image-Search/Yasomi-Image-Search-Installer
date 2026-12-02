@@ -1,5 +1,10 @@
-//! Signed, offline, per-user installation. No network downloads or elevation.
+//! Signed, offline, per-user installation without elevation; optional signed
+//! update discovery fetches metadata and never executes a release asset.
 pub mod platform;
+#[cfg(feature = "updates")]
+pub mod updates;
+#[cfg(windows)]
+mod windows_shortcuts;
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -134,18 +139,27 @@ pub fn verified_manifest(path: &Path, signature: &Path, trusted_key: &str) -> Re
         return Err(invalid("Manifest too large"));
     }
     let bytes = read_bounded(path, MAX_MANIFEST)?;
+    authenticate_metadata(&bytes, &read_bounded(signature, 64)?, trusted_key)?;
+    let manifest: Manifest = serde_json::from_slice(&bytes)?;
+    validate_manifest(&manifest)?;
+    Ok(manifest)
+}
+
+/// Authenticates exact metadata bytes; never deserialize before signature checking.
+pub fn authenticate_metadata(bytes: &[u8], signature: &[u8], trusted_key: &str) -> Result<()> {
+    if bytes.len() as u64 > MAX_MANIFEST {
+        return Err(invalid("Metadata too large"));
+    }
     let key_bytes: [u8; 32] = hex::decode(trusted_key.trim())
         .map_err(|_| invalid("Public key must be hexadecimal"))?
         .try_into()
         .map_err(|_| invalid("Public key must be 32 bytes"))?;
     let key = VerifyingKey::from_bytes(&key_bytes).map_err(|_| invalid("Invalid public key"))?;
-    let sig = Signature::from_slice(&read_bounded(signature, 64)?)
-        .map_err(|_| invalid("Signature must be 64 raw bytes"))?;
-    key.verify_strict(&bytes, &sig)
+    let sig =
+        Signature::from_slice(signature).map_err(|_| invalid("Signature must be 64 raw bytes"))?;
+    key.verify_strict(bytes, &sig)
         .map_err(|_| invalid("Manifest signature rejected"))?;
-    let manifest: Manifest = serde_json::from_slice(&bytes)?;
-    validate_manifest(&manifest)?;
-    Ok(manifest)
+    Ok(())
 }
 
 pub fn validate_manifest(manifest: &Manifest) -> Result<()> {

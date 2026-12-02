@@ -1,0 +1,127 @@
+use ed25519_dalek::{Signer, SigningKey};
+use std::{fs, path::Path, process::Command, time::Duration};
+
+fn run(command: &mut Command) -> std::process::Output {
+    let output = command
+        .output()
+        .expect("start real installer companion process");
+    assert!(
+        output.status.success(),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    output
+}
+
+fn sign_package(package: &Path, version: &str, key: &SigningKey) {
+    run(Command::new(env!("CARGO_BIN_EXE_yasomi-package"))
+        .arg(package.join("payload"))
+        .arg(version)
+        .arg(std::env::consts::OS)
+        .arg(std::env::consts::ARCH)
+        .arg(package.join("manifest.json")));
+    let bytes = fs::read(package.join("manifest.json")).unwrap();
+    fs::write(package.join("manifest.sig"), key.sign(&bytes).to_bytes()).unwrap();
+}
+
+#[test]
+fn real_processes_install_launch_upgrade_reject_tampering_and_uninstall() {
+    let temporary = tempfile::tempdir().unwrap();
+    let package = temporary.path().join("package with spaces");
+    let target = temporary.path().join("install with spaces");
+    let payload = package.join("payload/rust");
+    fs::create_dir_all(&payload).unwrap();
+    let source = temporary.path().join("test-client.rs");
+    // Test-only client, compiled for this host. It proves process launch, not full client UX.
+    fs::write(&source, "fn main(){ if let Some(path)=std::env::var_os(\"YASOMI_TEST_LAUNCH_MARKER\"){std::fs::write(path,b\"launched\").unwrap();}} ").unwrap();
+    let executable = payload.join(if cfg!(windows) {
+        "yasomi-desktop.exe"
+    } else {
+        "yasomi-desktop"
+    });
+    run(Command::new("rustc")
+        .arg("--crate-name")
+        .arg("yasomi_test_client")
+        .arg(&source)
+        .arg("-o")
+        .arg(&executable));
+    let key = SigningKey::from_bytes(&[37; 32]);
+    let public = hex::encode(key.verifying_key().as_bytes());
+    sign_package(&package, "0.1.0", &key);
+    let marker = temporary.path().join("launched-marker");
+    run(Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+        .arg("install")
+        .arg(&package)
+        .arg(&target)
+        .arg(&public)
+        .arg("rust")
+        .arg("--launch")
+        .env("YASOMI_TEST_LAUNCH_MARKER", &marker));
+    for _ in 0..50 {
+        if marker.exists() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert_eq!(fs::read(&marker).unwrap(), b"launched");
+    let untracked = target.join("user-favorites.json");
+    fs::write(&untracked, b"preserve me").unwrap();
+    sign_package(&package, "0.2.0", &key);
+    run(Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+        .arg("install")
+        .arg(&package)
+        .arg(&target)
+        .arg(&public)
+        .arg("rust"));
+    let receipt: serde_json::Value = serde_json::from_slice(
+        &run(Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+            .arg("inspect")
+            .arg(&target))
+        .stdout,
+    )
+    .unwrap();
+    assert_eq!(receipt["version"], "0.2.0");
+    assert_eq!(
+        fs::read(
+            temporary
+                .path()
+                .join(".install with spaces-backup/user-favorites.json")
+        )
+        .unwrap(),
+        b"preserve me"
+    );
+    let installed_executable = target.join("rust").join(executable.file_name().unwrap());
+    let installed_hash = yasomi_installer::hash_file(&installed_executable).unwrap();
+    fs::write(&executable, b"corrupt payload").unwrap();
+    let rejected = Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+        .arg("install")
+        .arg(&package)
+        .arg(&target)
+        .arg(&public)
+        .arg("rust")
+        .output()
+        .unwrap();
+    assert!(!rejected.status.success());
+    assert_eq!(
+        yasomi_installer::hash_file(&installed_executable).unwrap(),
+        installed_hash
+    );
+    fs::write(target.join("user-favorites.json"), b"still preserve me").unwrap();
+    let unconfirmed = Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+        .arg("uninstall")
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(!unconfirmed.status.success());
+    assert!(installed_executable.exists());
+    run(Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+        .arg("uninstall")
+        .arg(&target)
+        .arg("--confirm"));
+    assert!(!installed_executable.exists());
+    assert_eq!(
+        fs::read(target.join("user-favorites.json")).unwrap(),
+        b"still preserve me"
+    );
+}

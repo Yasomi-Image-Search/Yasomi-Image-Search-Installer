@@ -7,6 +7,23 @@ from license_inventory import collect
 
 
 class LicenseInventoryTests(unittest.TestCase):
+    def test_target_inventory_excludes_unresolved_platform_packages(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = pathlib.Path(name)
+            packages = []
+            for package in ('windows-package', 'other-platform'):
+                crate = root / package
+                crate.mkdir()
+                (crate / 'LICENSE').write_text('notice', encoding='utf-8')
+                packages.append(dict(id=package, name=package, version='1.0.0', manifest_path=str(crate / 'Cargo.toml'), license='MIT'))
+            metadata = dict(packages=packages, resolve=dict(nodes=[dict(id='windows-package')]))
+            with patch('license_inventory.subprocess.check_output', return_value=json.dumps(metadata)) as command:
+                collect(root / 'out', root / 'Cargo.toml', 'x86_64-pc-windows-msvc')
+                self.assertIn('--filter-platform', command.call_args.args[0])
+                self.assertIn(str((root / 'Cargo.toml').resolve()), command.call_args.args[0])
+            self.assertTrue((root / 'out/windows-package-1.0.0/LICENSE').exists())
+            self.assertFalse((root / 'out/other-platform-1.0.0').exists())
+
     def test_preserves_notices_without_reading_escaped_license_paths(self):
         with tempfile.TemporaryDirectory() as name:
             root = pathlib.Path(name)

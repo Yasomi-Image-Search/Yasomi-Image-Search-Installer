@@ -85,7 +85,7 @@ pkgdesc='Yasomi native image discovery ({edition})'
 arch=('{architecture}')
 url='https://github.com/Yasomi-Image-Search'
 license=('GPL-3.0-or-later')
-depends=('fontconfig' 'libxkbcommon' 'wayland' 'libx11' 'libglvnd' 'dbus'{" 'gtk3'" if edition == 'flutter' else ''})
+depends=('fontconfig' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libx11' 'libglvnd' 'dbus'{" 'gtk3'" if edition == 'flutter' else ''})
 source=('rootfs.tar.gz')
 sha256sums=('{digest}')
 noextract=('rootfs.tar.gz')
@@ -133,7 +133,7 @@ tar -xzf %{{SOURCE0}} -C %{{buildroot}}
     apprun = appdir / 'AppRun'
     apprun.write_text(f'#!/bin/sh\nexec "$(dirname "$0")/usr/bin/{command}" "$@"\n', encoding='utf-8', newline='\n')
     apprun.chmod(0o755)
-    dependencies = 'libc6, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libegl1, libgl1, libdbus-1-3'
+    dependencies = 'libc6, libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libegl1, libgl1, libdbus-1-3'
     if edition == 'flutter':
         dependencies += ', libgtk-3-0'
     control = f'Package: {command}\nVersion: {version}\nArchitecture: {ARCHES[architecture][1]}\nMaintainer: Yasomi Image Search contributors\nSection: graphics\nPriority: optional\nDepends: {dependencies}\nHomepage: https://github.com/Yasomi-Image-Search\nDescription: Native privacy-oriented image discovery ({edition})\n Original creator attribution and provider usage terms apply.\n'

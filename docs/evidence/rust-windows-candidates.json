@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "verified_on": "2026-12-02",
+  "client_commit": "38fe64cd13493868620ce45b4fa0099a454209af",
+  "production_release": false,
+  "notice_packages_found": 385,
+  "notice_packages_total": 398,
+  "prerequisites": [
+    "Microsoft Visual C++ x64 runtime (VCRUNTIME140.dll)",
+    "Windows Universal CRT"
+  ],
+  "runtime_limitations": [
+    "MSIX package not installed; no signing certificate provisioned",
+    "13 resolved Windows packages require notice review"
+  ],
+  "assets": [
+    {
+      "file": "dist\\candidates\\rust-38fe64c\\windows-x86_64\\yasomi-0.1.0-windows-x86_64-unsigned.zip",
+      "bytes": 13252224,
+      "sha256": "8340f9d055fcd671e121b37bc09b93960593f6f1a22b18f105bfbe68b8c96ed3",
+      "client_sha256": "edf77a470c0ebac67a95defa2c367322630ee3b1ad9f302aefcd5f3926d7527e",
+      "unsigned": true
+    },
+    {
+      "file": "dist\\candidates\\rust-38fe64c\\windows-msix-x86_64\\yasomi-rust-0.1.0-windows-x86_64-unsigned.msix",
+      "bytes": 13205757,
+      "sha256": "ffa857fe1219c1a6fb74704af446501513ff5fafd8dcbc7dba6054910ef01176",
+      "client_sha256": "edf77a470c0ebac67a95defa2c367322630ee3b1ad9f302aefcd5f3926d7527e",
+      "unsigned": true
+    }
+  ]
+}

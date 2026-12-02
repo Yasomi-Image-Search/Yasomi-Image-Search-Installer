@@ -1,4 +1,4 @@
-import { Button, CheckBox, LineEdit, ProgressIndicator, VerticalBox, HorizontalBox, Palette } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit, ProgressIndicator, VerticalBox, HorizontalBox, Palette, ScrollView } from "std-widgets.slint";
 
 component Panel inherits Rectangle {
     background: @linear-gradient(120deg, #18141f, #101014);
@@ -9,15 +9,18 @@ component Panel inherits Rectangle {
 export component SetupWindow inherits Window {
     init => { Palette.color-scheme = ColorScheme.dark; }
     title: "Yasomi • Setup";
+    icon: @image-url("../assets/yasomi-mark.png");
     background: #000000;
-    min-width: 720px;
-    min-height: 700px;
+    min-width: 640px;
+    min-height: 520px;
     preferred-width: 820px;
     preferred-height: 800px;
     in-out property <string> destination;
     in-out property <string> package-directory;
     in-out property <string> public-key;
     in property <bool> publisher-configured: false;
+    in property <bool> updates-supported: false;
+    in-out property <bool> prerelease-updates: false;
     in-out property <bool> advanced-import: false;
     in-out property <bool> rust-edition: true;
     in-out property <bool> flutter-edition: false;
@@ -33,9 +36,18 @@ export component SetupWindow inherits Window {
     callback install-requested();
     callback inspect-requested();
     callback uninstall-requested();
-    VerticalBox {
+    callback update-check-requested();
+    callback open-releases-requested();
+    ScrollView {
+      content-width: self.visible-width;
+      content-height: max(self.visible-height, content.min-height);
+      horizontal-scrollbar-policy: always-off;
+      content := VerticalBox {
         padding: 24px; spacing: 10px;
-        Text { text: "YASOMI"; color: #a78bfa; font-size: 15px; font-weight: 700; }
+        HorizontalBox { spacing: 8px;
+            Image { source: @image-url("../assets/yasomi-mark.png"); width: 28px; height: 28px; }
+            Text { text: "YASOMI"; color: #a78bfa; font-size: 15px; font-weight: 700; }
+        }
         Text { text: "A new way to discover."; color: #f5f5f5; font-size: 30px; font-weight: 700; }
         Text { text: "Native. Private. Yours."; color: #a1a1aa; font-size: 16px; }
         Panel { height: 104px;
@@ -72,5 +84,11 @@ export component SetupWindow inherits Window {
             Button { text: root.busy ? "Working…" : "Install selected editions"; enabled: root.can-install; clicked => { root.install-requested(); } }
         }
         Text { text: "Uninstall removes tracked application files only. Local preferences remain."; color: #a1a1aa; wrap: word-wrap; }
+        HorizontalBox {
+            CheckBox { text: "Include prereleases"; checked <=> root.prerelease-updates; enabled: !root.busy && root.updates-supported; }
+            Button { text: "Check for updates"; enabled: !root.busy && root.updates-supported && root.publisher-configured; clicked => { root.update-check-requested(); } }
+            Button { text: "Releases"; enabled: !root.busy; clicked => { root.open-releases-requested(); } }
+        }
+      }
     }
 }

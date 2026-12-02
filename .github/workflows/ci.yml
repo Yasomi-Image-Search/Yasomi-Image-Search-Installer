@@ -7,6 +7,7 @@ jobs:
     uses: Yasomi-Image-Search/.github/.github/workflows/secret-scan.yml@e0891e02d50bc1dbdd488406a68cd2749e928a5b
   native:
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
@@ -14,7 +15,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - name: Linux display dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev xvfb
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev xvfb
       - run: rustup component add clippy rustfmt
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
@@ -24,18 +25,29 @@ jobs:
       - run: cargo build --locked --release
       - name: Software renderer smoke test
         if: runner.os == 'Linux'
-        run: xvfb-run env SLINT_BACKEND=winit-software target/release/yasomi-setup --smoke-test
+        run: |
+          mkdir -p qa
+          xvfb-run env SLINT_BACKEND=winit-software target/release/yasomi-setup --smoke-test --snapshot qa/setup-x11-software.png
+          xvfb-run env LIBGL_ALWAYS_SOFTWARE=1 SLINT_BACKEND=winit-femtovg target/release/yasomi-setup --smoke-test --snapshot qa/setup-x11-femtovg.png
       - name: Windows native smoke test
         if: runner.os == 'Windows'
-        run: target/release/yasomi-setup.exe --smoke-test
-        env:
-          SLINT_BACKEND: winit-software
+        run: |
+          New-Item -ItemType Directory -Force qa | Out-Null
+          $env:SLINT_BACKEND='winit-software'
+          target/release/yasomi-setup.exe --smoke-test --snapshot qa/setup-windows-software.png
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:SLINT_BACKEND='winit-femtovg'
+          target/release/yasomi-setup.exe --smoke-test --snapshot qa/setup-windows-femtovg.png
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: unsigned-installer-${{ runner.os }}
           path: |
             target/release/yasomi-setup*
             target/release/yasomi-package*
+            target/release/yasomi-install*
+            target/release/yasomi-update*
+            qa/*.png
   audit:
     runs-on: ubuntu-latest
     steps:

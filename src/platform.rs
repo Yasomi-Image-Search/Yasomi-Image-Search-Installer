@@ -3,6 +3,31 @@
 use crate::{Error, Result, installed, safe_relative};
 use std::{path::Path, process::Command};
 
+/// Fixed authenticated publisher location; never executes a downloaded package.
+pub fn open_releases() -> Result<()> {
+    let url = "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/releases";
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        Command::new("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", url])
+            .creation_flags(0x08000000)
+            .spawn()?;
+    }
+    #[cfg(target_os = "linux")]
+    Command::new("xdg-open").arg(url).spawn()?;
+    #[cfg(target_os = "macos")]
+    Command::new("open").arg(url).spawn()?;
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+    {
+        let _ = url;
+        return Err(Error::Invalid(
+            "System browser integration is not supported on this platform".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Windows cannot unlink a running executable. Run the authenticated installed
 /// uninstaller from a temporary copy before removing receipt-owned binaries.
 #[cfg(windows)]
@@ -186,7 +211,6 @@ pub fn shortcuts(
     desktop: bool,
     start_menu: bool,
 ) -> Result<()> {
-    use std::os::windows::process::CommandExt;
     let receipt =
         installed(target)?.ok_or_else(|| Error::Invalid("No installed application".into()))?;
     crate::no_links(target, &safe_relative(relative_executable)?)?;
@@ -200,22 +224,15 @@ pub fn shortcuts(
             "Shortcut executable is not part of this installation".into(),
         ));
     }
-    let executable = target.join(relative_executable);
-    let script = r#"$ErrorActionPreference='Stop'; $shell=New-Object -ComObject WScript.Shell; $locations=@(); if($env:YASOMI_DESKTOP -eq '1'){$locations += [Environment]::GetFolderPath('Desktop')}; if($env:YASOMI_MENU -eq '1'){$locations += [Environment]::GetFolderPath('Programs')}; foreach($location in $locations){$path=Join-Path $location ($env:YASOMI_NAME+'.lnk'); if(Test-Path -LiteralPath $path){throw 'Shortcut already exists; preserve or remove it before retrying'}; $link=$shell.CreateShortcut($path); $link.TargetPath=$env:YASOMI_EXECUTABLE; $link.WorkingDirectory=Split-Path -LiteralPath $env:YASOMI_EXECUTABLE; $link.Description='Yasomi Image Search'; $link.Save()}"#;
-    let output = Command::new("powershell.exe")
-        .args(["-NoProfile", "-NonInteractive", "-Command", script])
-        .env("YASOMI_EXECUTABLE", executable)
-        .env("YASOMI_NAME", name)
-        .env("YASOMI_DESKTOP", if desktop { "1" } else { "0" })
-        .env("YASOMI_MENU", if start_menu { "1" } else { "0" })
-        .creation_flags(0x08000000)
-        .output()?;
-    if !output.status.success() {
-        return Err(Error::Invalid(format!(
-            "Shortcut creation failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        )));
-    }
+    crate::windows_shortcuts::create(target, relative_executable, name, desktop, start_menu)
+}
+
+/// Never removes pre-existing or user-modified shortcuts.
+pub fn remove_shortcuts(target: &Path) -> Result<()> {
+    #[cfg(windows)]
+    crate::windows_shortcuts::remove(target)?;
+    #[cfg(not(windows))]
+    let _ = target;
     Ok(())
 }
 
