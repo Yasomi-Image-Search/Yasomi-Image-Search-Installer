@@ -125,3 +125,92 @@ fn real_processes_install_launch_upgrade_reject_tampering_and_uninstall() {
         b"still preserve me"
     );
 }
+
+#[test]
+#[ignore = "requires an explicitly supplied real client build"]
+fn real_native_client_install_render_upgrade_and_uninstall() {
+    let source = std::env::var_os("YASOMI_NATIVE_CLIENT_EXE")
+        .expect("set YASOMI_NATIVE_CLIENT_EXE to the verified client executable");
+    let expected_hash = std::env::var("YASOMI_NATIVE_CLIENT_SHA256")
+        .expect("set YASOMI_NATIVE_CLIENT_SHA256 to its independently verified hash");
+    assert_eq!(
+        yasomi_installer::hash_file(Path::new(&source)).unwrap().0,
+        expected_hash
+    );
+    let temp = tempfile::tempdir().unwrap();
+    let package = temp.path().join("real native package");
+    let payload = package.join("payload/rust");
+    fs::create_dir_all(&payload).unwrap();
+    let name = if cfg!(windows) {
+        "yasomi-desktop.exe"
+    } else {
+        "yasomi-desktop"
+    };
+    fs::copy(source, payload.join(name)).unwrap();
+    let key = SigningKey::from_bytes(&[37; 32]); // Test-only trust anchor.
+    let public = hex::encode(key.verifying_key().as_bytes());
+    let target = temp.path().join("installed native client");
+    for version in ["0.1.0", "0.2.0"] {
+        sign_package(&package, version, &key);
+        run(Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+            .arg("install")
+            .arg(&package)
+            .arg(&target)
+            .arg(&public)
+            .arg("rust"));
+        assert_eq!(
+            yasomi_installer::hash_file(&target.join("rust").join(name))
+                .unwrap()
+                .0,
+            expected_hash
+        );
+        run(Command::new(target.join("rust").join(name))
+            .arg("--smoke-test")
+            .env("SLINT_BACKEND", "winit-software"));
+        let receipt: serde_json::Value = serde_json::from_slice(
+            &run(Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+                .arg("inspect")
+                .arg(&target))
+            .stdout,
+        )
+        .unwrap();
+        assert_eq!(receipt["version"], version);
+        fs::write(
+            target.join("qa-user-preferences.json"),
+            b"preserved preferences",
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        fs::read(
+            temp.path()
+                .join(".installed native client-backup/qa-user-preferences.json")
+        )
+        .unwrap(),
+        b"preserved preferences"
+    );
+    let executable = target.join("rust").join(name);
+    fs::write(payload.join(name), b"tampered real client").unwrap();
+    let rejected = Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+        .arg("install")
+        .arg(&package)
+        .arg(&target)
+        .arg(&public)
+        .arg("rust")
+        .output()
+        .unwrap();
+    assert!(!rejected.status.success());
+    assert_eq!(
+        yasomi_installer::hash_file(&executable).unwrap().0,
+        expected_hash
+    );
+    run(Command::new(env!("CARGO_BIN_EXE_yasomi-install"))
+        .arg("uninstall")
+        .arg(&target)
+        .arg("--confirm"));
+    assert!(!executable.exists());
+    assert_eq!(
+        fs::read(target.join("qa-user-preferences.json")).unwrap(),
+        b"preserved preferences"
+    );
+}
