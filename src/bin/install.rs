@@ -34,8 +34,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("{}", serde_json::to_string_pretty(&installed(Path::new(&args[1]))?)?);
         }
         Some("uninstall") if args.len() == 3 && args[2] == "--confirm" => {
+            let resolved = std::fs::canonicalize(&args[1])?;
             uninstall(Path::new(&args[1]))?;
-            platform::remove_shortcuts(Path::new(&args[1]))?;
+            platform::remove_shortcuts(&resolved)?;
             #[cfg(windows)]
             platform::unregister_uninstall(Path::new(&args[1]))?;
         }

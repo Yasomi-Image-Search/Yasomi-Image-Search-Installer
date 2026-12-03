@@ -4,12 +4,28 @@ import json
 import pathlib
 import re
 import subprocess
+import shutil
 
 REPOS = {
     'rust': 'Yasomi-Image-Search-Desktop-Rust',
     'flutter': 'Yasomi-Image-Search-Desktop-Dart',
     'mobile': 'Yasomi-Image-Search-Mobile-Dart',
 }
+
+def normalize_native(payload: pathlib.Path):
+    # upload-artifact preserves target/release when screenshots share the artifact root.
+    for name in ('yasomi-desktop', 'yasomi-desktop.exe'):
+        nested = payload / 'target' / 'release' / name
+        flat = payload / name
+        if nested.is_file():
+            if nested.is_symlink() or flat.exists():
+                raise ValueError('Ambiguous native artifact executable')
+            shutil.copyfile(nested, flat)
+            flat.chmod(0o755)
+            nested.unlink()
+            for directory in (nested.parent, nested.parent.parent):
+                if not any(directory.iterdir()):
+                    directory.rmdir()
 
 def validate_run(metadata: dict, expected_sha: str):
     if not re.fullmatch(r'[0-9a-f]{40}', expected_sha):
@@ -33,6 +49,8 @@ def collect(edition: str, run_id: int, expected_sha: str, artifact: str, output:
     output.mkdir(parents=True)
     subprocess.run(['gh', 'run', 'download', str(run_id), '--repo', repo,
                     '--name', artifact, '--dir', str(output / 'payload' / edition)], check=True)
+    if edition == 'rust':
+        normalize_native(output / 'payload' / edition)
     (output / 'origin.json').write_text(json.dumps({
         'repository': repo, 'run_id': run_id, 'commit': expected_sha,
         'artifact': artifact, 'workflow': metadata.get('path'),

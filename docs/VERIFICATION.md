@@ -8,7 +8,7 @@ Verified locally on Windows MSVC, 2026-12-02, with Rust 1.99.1 and Slint 1.19.1.
 | `cargo clippy --locked --all-targets -- -D warnings` | Passed |
 | `cargo test --locked` | 18 passed across installation/security, signed updates, isolated shortcuts, Slint initialization and process-level lifecycle; 1 registry test remains opt-in |
 | `cargo test --locked --no-default-features` | Headless installation/security/process lifecycle and Windows shortcut tests passed |
-| `python -m unittest discover -s scripts -p 'test_*.py'` | 15 passed |
+| `python -m unittest discover -s scripts -p 'test_*.py'` | 16 passed |
 | `cargo build --locked --release` | Native setup/package/install/update tools built |
 | Native `--smoke-test --snapshot` | Software and FemtoVG processes awaited and exited 0; actual framebuffer PNGs captured |
 | RustSec cargo-audit 0.23.0 | 0 vulnerabilities; 7 upstream maintenance warnings, retained in `evidence/installer-audit.json` |
@@ -35,3 +35,5 @@ The MSIX is unsigned and has no `AppxSignature.p7x`; it has not been installed o
 The opt-in test `real_native_client_install_render_upgrade_and_uninstall` passed with the preserved `38fe64c` Windows Rust executable and its independently recorded SHA-256. It signed an isolated offline package using a test-only trust anchor, installed the actual client, awaited its native software-renderer smoke process from the installed path, upgraded it, verified the backup preference file, rejected a corrupted client payload, then uninstalled while preserving untracked preferences. This checks an installed actual client on the development machine; it does not establish clean-machine prerequisites, physical UI input or graphical self-uninstall.
 
 Set `YASOMI_NATIVE_CLIENT_EXE` and `YASOMI_NATIVE_CLIENT_SHA256`, then run `cargo test --locked --test process_lifecycle real_native_client_install_render_upgrade_and_uninstall -- --ignored --nocapture`. Regular CI excludes this explicit artifact-dependent test. Windows CI now explicitly awaits each native GUI smoke process before collecting snapshots.
+
+Windows CI exposed a real DOS short-path mismatch: WScript expanded the runner's `RUNNER~1` TEMP alias while shortcut ownership retained the short form. Shortcut identity now normalizes existing ancestors and captures the canonical installation path before deletion. The real COM regression also removes the target directory before shortcut cleanup and passes locally. Collection tests now cover the real native artifact layout (`target/release` alongside screenshots), normalize its executable for packaging and reject ambiguous duplicates.

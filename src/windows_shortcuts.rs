@@ -18,6 +18,34 @@ struct OwnedShortcut {
     sha256: String,
 }
 
+fn absolute(path: &Path) -> Result<PathBuf> {
+    let path = std::path::absolute(path)?;
+    let mut ancestor = path.as_path();
+    let mut suffix = Vec::new();
+    while !ancestor.exists() {
+        suffix.push(
+            ancestor
+                .file_name()
+                .ok_or_else(|| Error::Invalid("Invalid shortcut path".into()))?,
+        );
+        ancestor = ancestor
+            .parent()
+            .ok_or_else(|| Error::Invalid("Invalid shortcut ancestor".into()))?;
+    }
+    // COM expands DOS short names; retain that identity after the executable is removed.
+    let canonical = fs::canonicalize(ancestor)?;
+    let text = canonical.to_string_lossy();
+    let mut expanded = if let Some(unc) = text.strip_prefix("\\\\?\\UNC\\") {
+        PathBuf::from(format!("\\\\{unc}"))
+    } else {
+        PathBuf::from(text.strip_prefix("\\\\?\\").unwrap_or(&text))
+    };
+    for component in suffix.into_iter().rev() {
+        expanded.push(component);
+    }
+    Ok(expanded)
+}
+
 fn shell(script: &str, values: &[(&str, &std::ffi::OsStr)]) -> Result<Vec<u8>> {
     let mut command = Command::new("powershell.exe");
     command
@@ -46,7 +74,7 @@ fn record_path(target: &Path) -> Result<PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA")
         .ok_or_else(|| Error::Invalid("Local application-data directory unavailable".into()))?;
     let key = hex::encode(Sha256::digest(
-        std::path::absolute(target)?
+        absolute(target)?
             .to_string_lossy()
             .to_lowercase()
             .as_bytes(),
@@ -77,7 +105,7 @@ fn records(path: &Path, target: &Path, locations: &[PathBuf; 2]) -> Result<Vec<O
     if records.len() > 4 {
         return Err(Error::Invalid("Too many shortcut ownership records".into()));
     }
-    let target = std::path::absolute(target)?;
+    let target = absolute(target)?;
     for record in &records {
         let name = record
             .link
@@ -140,7 +168,7 @@ fn create_at(
     dirs: &[PathBuf; 2],
     state: &Path,
 ) -> Result<()> {
-    let target = std::path::absolute(target)?;
+    let target = absolute(target)?;
     let executable = target.join(relative_executable.replace('/', "\\"));
     let mut owned = records(state, &target, dirs)?;
     let links: Vec<_> = dirs
@@ -221,13 +249,16 @@ mod tests {
         let target = temp.path().join("Application");
         fs::create_dir_all(target.join("rust")).unwrap();
         fs::write(target.join("rust/yasomi-desktop.exe"), b"not executed").unwrap();
+        let short = shell("$fso=New-Object -ComObject Scripting.FileSystemObject; Write-Output $fso.GetFolder($env:YASOMI_TARGET).ShortPath", &[("YASOMI_TARGET", target.as_os_str())]).unwrap();
+        let alias = PathBuf::from(String::from_utf8(short).unwrap().trim());
+        assert_eq!(absolute(&alias).unwrap(), absolute(&target).unwrap());
         let dirs = [temp.path().join("Desktop"), temp.path().join("Menu")];
         for dir in &dirs {
             fs::create_dir(dir).unwrap();
         }
         let state = temp.path().join("state.json");
         create_at(
-            &target,
+            &alias,
             "rust/yasomi-desktop.exe",
             "Yasomi Rust",
             [true, true],
@@ -246,7 +277,11 @@ mod tests {
         .unwrap();
         let edited = dirs[0].join("Yasomi Rust.lnk");
         fs::write(&edited, b"user replacement").unwrap();
-        remove_at(&target, &dirs, &state).unwrap();
+        let resolved = absolute(&alias).unwrap();
+        fs::remove_file(target.join("rust/yasomi-desktop.exe")).unwrap();
+        fs::remove_dir(target.join("rust")).unwrap();
+        fs::remove_dir(&target).unwrap();
+        remove_at(&resolved, &dirs, &state).unwrap();
         assert_eq!(fs::read(edited).unwrap(), b"user replacement");
         let remaining = dirs[1].join("Yasomi Rust.lnk");
         let details = if remaining.exists() {

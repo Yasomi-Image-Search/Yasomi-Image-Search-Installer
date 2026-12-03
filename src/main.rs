@@ -179,9 +179,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ui.set_busy(true);
         let weak = ui.as_weak();
         std::thread::spawn(move || {
-            let message = match uninstall(&destination) {
-                Ok(()) => {
-                    if let Err(error) = yasomi_installer::platform::remove_shortcuts(&destination) {
+            let result = std::fs::canonicalize(&destination)
+                .map_err(yasomi_installer::Error::from)
+                .and_then(|resolved| {
+                    uninstall(&destination)?;
+                    Ok(resolved)
+                });
+            let message = match result {
+                Ok(resolved) => {
+                    if let Err(error) = yasomi_installer::platform::remove_shortcuts(&resolved) {
                         let _ = weak.upgrade_in_event_loop(move |ui| {
                             ui.set_busy(false);
                             ui.set_status(

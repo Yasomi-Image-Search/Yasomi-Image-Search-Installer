@@ -7,7 +7,7 @@ fn run(command: &mut Command) -> std::process::Output {
         .expect("start real installer companion process");
     assert!(
         output.status.success(),
-        "stdout: {}\nstderr: {}",
+        "command: {command:?}\nstdout: {}\nstderr: {}",
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
@@ -34,7 +34,7 @@ fn real_processes_install_launch_upgrade_reject_tampering_and_uninstall() {
     fs::create_dir_all(&payload).unwrap();
     let source = temporary.path().join("test-client.rs");
     // Test-only client, compiled for this host. It proves process launch, not full client UX.
-    fs::write(&source, "fn main(){ if let Some(path)=std::env::var_os(\"YASOMI_TEST_LAUNCH_MARKER\"){std::fs::write(path,b\"launched\").unwrap();}} ").unwrap();
+    fs::write(&source, "fn main(){ if let Some(path)=std::env::var_os(\"YASOMI_TEST_LAUNCH_MARKER\"){std::fs::write(path,format!(\"launched:{}\",std::process::id())).unwrap();}} ").unwrap();
     let executable = payload.join(if cfg!(windows) {
         "yasomi-desktop.exe"
     } else {
@@ -64,7 +64,21 @@ fn real_processes_install_launch_upgrade_reject_tampering_and_uninstall() {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    assert_eq!(fs::read(&marker).unwrap(), b"launched");
+    let marker = fs::read_to_string(&marker).unwrap();
+    let pid = marker
+        .strip_prefix("launched:")
+        .unwrap()
+        .parse::<u32>()
+        .unwrap();
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // A written marker precedes process exit; Windows still locks that executable.
+        run(Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", "Wait-Process -Id ([int]$env:YASOMI_TEST_PID) -Timeout 10 -ErrorAction SilentlyContinue; if(Get-Process -Id ([int]$env:YASOMI_TEST_PID) -ErrorAction SilentlyContinue){exit 1}; exit 0"])
+            .env("YASOMI_TEST_PID", pid.to_string()).creation_flags(0x08000000));
+    }
+    #[cfg(not(windows))]
+    let _ = pid;
     let untracked = target.join("user-favorites.json");
     fs::write(&untracked, b"preserve me").unwrap();
     sign_package(&package, "0.2.0", &key);

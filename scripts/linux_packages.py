@@ -41,6 +41,8 @@ def prepare(bundle: pathlib.Path, output: pathlib.Path, edition: str, version: s
         raise ValueError('Invalid edition or semantic package version')
     executable = EXECUTABLES[edition]
     checked_files(bundle, executable, architecture)
+    versions = re.findall(rb'GLIBC_(\d+)\.(\d+)', (bundle / executable).read_bytes())
+    glibc = '.'.join(map(str, max((int(a), int(b)) for a, b in versions))) if versions else None
     if bundle.resolve() in output.resolve().parents:
         raise ValueError('Output must not be inside the source bundle')
     if output.exists():
@@ -133,12 +135,12 @@ tar -xzf %{{SOURCE0}} -C %{{buildroot}}
     apprun = appdir / 'AppRun'
     apprun.write_text(f'#!/bin/sh\nexec "$(dirname "$0")/usr/bin/{command}" "$@"\n', encoding='utf-8', newline='\n')
     apprun.chmod(0o755)
-    dependencies = 'libc6, libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libegl1, libgl1, libdbus-1-3'
+    dependencies = ('libc6' + (f' (>= {glibc})' if glibc else '')) + ', libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libegl1, libgl1, libdbus-1-3'
     if edition == 'flutter':
         dependencies += ', libgtk-3-0'
     control = f'Package: {command}\nVersion: {version}\nArchitecture: {ARCHES[architecture][1]}\nMaintainer: Yasomi Image Search contributors\nSection: graphics\nPriority: optional\nDepends: {dependencies}\nHomepage: https://github.com/Yasomi-Image-Search\nDescription: Native privacy-oriented image discovery ({edition})\n Original creator attribution and provider usage terms apply.\n'
     (output / 'debian-control').write_text(control, encoding='utf-8')
-    (output / 'package-info.json').write_text(json.dumps({'client': edition, 'version': version, 'architecture': architecture, 'signed': False, 'rootfs_sha256': digest}, indent=2), encoding='utf-8')
+    (output / 'package-info.json').write_text(json.dumps({'client': edition, 'version': version, 'architecture': architecture, 'signed': False, 'minimum_glibc': glibc, 'rootfs_sha256': digest}, indent=2), encoding='utf-8')
     return root
 
 

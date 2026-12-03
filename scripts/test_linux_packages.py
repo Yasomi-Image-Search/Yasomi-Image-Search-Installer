@@ -16,11 +16,12 @@ class LinuxPackageTests(unittest.TestCase):
             header = bytearray(64)
             header[:6] = b'\x7fELF\x02\x01'
             header[18:20] = (62).to_bytes(2, 'little')
-            (bundle / 'yasomi-desktop').write_bytes(header)
+            (bundle / 'yasomi-desktop').write_bytes(header + b'GLIBC_2.9\x00GLIBC_2.43\x00GLIBC_2.39')
             out = root / 'out'
             tree = prepare(bundle, out, 'rust', '0.1.0', 'x86_64')
             self.assertTrue((tree / 'usr/bin/yasomi-rust').exists())
             self.assertIn('Architecture: amd64', (out / 'debian-control').read_text())
+            self.assertIn('libc6 (>= 2.43)', (out / 'debian-control').read_text())
             with tarfile.open(out / 'rootfs.tar.gz') as archive:
                 self.assertIn('usr/lib/yasomi-rust/yasomi-desktop', archive.getnames())
             flatpak = json.loads((out / 'org.yasomi.ImageSearch.Rust.json').read_text())
