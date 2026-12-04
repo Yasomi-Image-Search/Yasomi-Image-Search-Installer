@@ -6,6 +6,19 @@ from update_manifest import prepare
 
 
 class UpdateMetadataTests(unittest.TestCase):
+    def test_rejects_case_collisions_before_signing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            assets = []
+            for folder, name in [('first', 'Yasomi.zip'), ('second', 'yasomi.zip')]:
+                path = root / folder / name
+                path.parent.mkdir()
+                path.write_bytes(b'package')
+                assets.append(('rust', 'windows', 'x86_64', path))
+            with self.assertRaises(ValueError):
+                prepare(root / 'update.json', '0.2.0', 'stable', '', assets)
+            self.assertFalse((root / 'update.json').exists())
+
     def test_hashes_actual_bytes_and_uses_only_central_release_urls(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)

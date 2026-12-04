@@ -62,7 +62,9 @@ def bundle(payload: pathlib.Path, output: pathlib.Path, version: str, platform: 
                             'relatedSpdxElement': f'SPDXRef-File-{index}'} for index in range(len(entries))]
     }
     (output / 'payload.spdx.json').write_text(json.dumps(sbom, indent=2), encoding='utf-8')
-    archive = output / f'yasomi-{version}-{platform}-{arch}-unsigned.zip'
+    editions = {entry['edition'] for entry in entries}
+    label = next(iter(editions)) if len(editions) == 1 else 'desktop-both'
+    archive = output / f'yasomi-{label}-{version}-{platform}-{arch}-unsigned.zip'
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as z:
         for path in files:
             z.write(path, path.relative_to(payload).as_posix())

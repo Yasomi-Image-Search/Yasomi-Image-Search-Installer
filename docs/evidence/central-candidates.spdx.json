@@ -3,12 +3,12 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Yasomi verified development candidates",
-  "documentNamespace": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/sbom/2dd5718c-48d0-4234-a27f-3cbf6557bc7c",
+  "documentNamespace": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/sbom/a16d7753-8e4e-4a7a-8fa2-0318536868f3",
   "creationInfo": {
     "creators": [
       "Tool: yasomi-central-packaging"
     ],
-    "created": "2026-12-04T09:32:36Z"
+    "created": "2026-12-04T09:39:13Z"
   },
   "files": [
     {
@@ -142,6 +142,30 @@
       ],
       "licenseConcluded": "NOASSERTION",
       "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/rust-38fe64c/windows-release-names/yasomi-rust-0.1.0-windows-x86_64-unsigned.zip",
+      "SPDXID": "SPDXRef-File-11",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8340f9d055fcd671e121b37bc09b93960593f6f1a22b18f105bfbe68b8c96ed3"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/flutter-b5b713c/windows-release-names/yasomi-flutter-0.1.0-windows-x86_64-unsigned.zip",
+      "SPDXID": "SPDXRef-File-12",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6ccdc8a04fff66582904fac7fafd420b8b9de54885600c8e50d8125f35b5b945"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
     }
   ],
   "relationships": [
@@ -199,6 +223,16 @@
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
       "relatedSpdxElement": "SPDXRef-File-10"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-11"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-12"
     }
   ]
 }

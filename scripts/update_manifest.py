@@ -25,13 +25,13 @@ def prepare(output: pathlib.Path, version: str, channel: str, notes: str, assets
         reject_secrets(path)
         if not path.is_file() or path.is_symlink() or path.is_junction() or not 0 < path.stat().st_size <= 2 * 1024**3:
             raise ValueError('Each update asset must be a regular package file of at most 2 GiB')
-        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._+-]{0,179}', path.name) or path.name in names:
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._+-]{0,179}', path.name) or path.name.lower() in names:
             raise ValueError('Asset filenames must be safe and unique')
         if edition not in ('rust', 'flutter', 'mobile', 'installer') or platform not in ('windows', 'linux', 'android', 'macos'):
             raise ValueError('Unsupported edition or platform')
         if (edition == 'mobile') != (platform == 'android') or architecture not in ('x86_64', 'aarch64', 'arm64-v8a', 'armeabi-v7a', 'universal') or architecture in ('arm64-v8a', 'armeabi-v7a', 'universal') and platform != 'android':
             raise ValueError('Incompatible edition, platform or architecture')
-        names.add(path.name)
+        names.add(path.name.lower())
         with path.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         entries.append(dict(file=path.name, edition=edition, platform=platform, architecture=architecture,

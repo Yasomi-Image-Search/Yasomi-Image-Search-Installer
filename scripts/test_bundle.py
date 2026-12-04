@@ -6,6 +6,21 @@ import zipfile
 from bundle import bundle
 
 class BundleTests(unittest.TestCase):
+    def test_release_asset_names_distinguish_editions(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = pathlib.Path(name)
+            names = []
+            for edition in ('rust', 'flutter'):
+                payload = root / edition / 'payload'
+                (payload / edition).mkdir(parents=True)
+                (payload / edition / 'client.exe').write_bytes(b'client fixture')
+                output = root / edition / 'output'
+                bundle(payload, output, '0.1.0', 'windows', 'x86_64')
+                names.append(next(output.glob('*.zip')).name)
+            self.assertNotEqual(*names)
+            self.assertIn('yasomi-rust-', names[0])
+            self.assertIn('yasomi-flutter-', names[1])
+
     def test_bundle_contains_verified_payload(self):
         with tempfile.TemporaryDirectory() as name:
             root = pathlib.Path(name)

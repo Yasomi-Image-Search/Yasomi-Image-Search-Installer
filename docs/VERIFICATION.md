@@ -8,7 +8,7 @@ Verified locally on Windows MSVC, 2026-12-02, with Rust 1.99.1 and Slint 1.19.1.
 | `cargo clippy --locked --all-targets -- -D warnings` | Passed |
 | `cargo test --locked` | 18 passed across installation/security, signed updates, isolated shortcuts, Slint initialization and process-level lifecycle; 1 registry test remains opt-in |
 | `cargo test --locked --no-default-features` | Headless installation/security/process lifecycle and Windows shortcut tests passed |
-| `python -m unittest discover -s scripts -p 'test_*.py'` | 17 passed |
+| `python -m unittest discover -s scripts -p 'test_*.py'` | 19 passed |
 | `cargo build --locked --release` | Native setup/package/install/update tools built |
 | Native `--smoke-test --snapshot` | Software and FemtoVG processes awaited and exited 0; actual framebuffer PNGs captured |
 | RustSec cargo-audit 0.23.0 | 0 vulnerabilities; 7 upstream maintenance warnings, retained in `evidence/installer-audit.json` |
@@ -40,7 +40,7 @@ Windows CI exposed a real DOS short-path mismatch: WScript expanded the runner's
 
 ## Central real Linux and Flutter candidates
 
-The exact successful Rust desktop Linux workflow 46880714485 supplied source revision 38fe64c. Actual DEB, RPM, Arch package, AppImage and Flatpak files were built centrally. All eleven preserved Linux/Flutter/Android asset paths, sizes, SHA-256 values, source revisions, container image digests and AppImage tool digests are recorded in evidence/central-candidates.json. These are unsigned development candidates, not published releases.
+The exact successful Rust desktop Linux workflow 46880714485 supplied source revision 38fe64c. Actual DEB, RPM, Arch package, AppImage and Flatpak files were built centrally. All thirteen preserved Linux/Flutter/Android asset paths, sizes, SHA-256 values, source revisions, container image digests and AppImage tool digests are recorded in evidence/central-candidates.json. These are unsigned development candidates, not published releases.
 
 | Format | Actual validation |
 | --- | --- |
@@ -63,3 +63,8 @@ The native installer embeds the unmodified Noto Sans font with its SIL Open Font
 Actual final Android universal APK and AAB outputs from source 1b552e0/engine3a09aec were preserved byte-for-byte, with corresponding source, lockfile, GPL license, ARM64 native dependency SBOM and native notices (179 of 183 records found). Each of the three reported ABIs contains libyasomi_native.so, libflutter.so and libapp.so with matching ELF class/machine. A regression rejects incomplete-engine or wrong-architecture archives before they can be labeled universal. The APK/AAB package checks and asset-inventory SPDX SBOM do not establish signing identity or device behavior; those remain client/runtime release gates. The final client agent is performing Android native integration separately.
 
 Final Flutter Windows package data and every original library/executable were rehashed inside both ZIP and MSIX, including data/app.so. Final package/source references are machine-readable in evidence/central-candidates.json. The file-inventory SPDX document accompanies the actual source-specific dependency SBOMs; it does not replace dependency/license review.
+
+
+Release-set inspection found that the original Rust and Flutter portable archives had the same basename. The packager now includes the edition in each ZIP name; real archives were regenerated without changing any payload bytes. Regression checks prove those names coexist, and the unsigned update-metadata producer rejects case-insensitive collisions consistently with the Rust verifier. A concrete development set at dist/candidates/verified-development-set-85e51da contains actual packages and unsigned update.json with exact sizes/hashes. There is deliberately no update.sig; no publisher private key was introduced and no release was published.
+
+The first ARM64-only Android candidate (SHA-256 8955cd82e139dfea2a475db931f850f61a2714f9f1b377af069b617879ab26b4) was rejected because it contained partial extra ABI libraries without corresponding Flutter/app libraries. Its bytes were retained for diagnosis; it is excluded from accepted assets. The client repository is correcting Gradle ABI filtering. The preserved universal APK and AAB still pass all three ABI checks. Android SDK apksigner 36 reports the unsigned universal APK does not verify (missing META-INF/MANIFEST.MF); no JAR signing entries exist in APK/AAB. Production signing is a pending gate, not a successful signature check.

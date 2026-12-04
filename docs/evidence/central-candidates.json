@@ -112,6 +112,26 @@
       "bytes": 67215456,
       "sha256": "72706c28a7df042df8a652d549ff05cb9cfa7d332195793dfb85e902499bcf87",
       "signing": "unverified"
+    },
+    {
+      "file": "dist/candidates/rust-38fe64c/windows-release-names/yasomi-rust-0.1.0-windows-x86_64-unsigned.zip",
+      "edition": "rust",
+      "platform": "windows",
+      "architecture": "x86_64",
+      "source_commit": "38fe64cd13493868620ce45b4fa0099a454209af",
+      "bytes": 13252224,
+      "sha256": "8340f9d055fcd671e121b37bc09b93960593f6f1a22b18f105bfbe68b8c96ed3",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/flutter-b5b713c/windows-release-names/yasomi-flutter-0.1.0-windows-x86_64-unsigned.zip",
+      "edition": "flutter",
+      "platform": "windows",
+      "architecture": "x86_64",
+      "source_commit": "b5b713c498fe446ae52e94d2baf2429830328be3",
+      "bytes": 16550122,
+      "sha256": "6ccdc8a04fff66582904fac7fafd420b8b9de54885600c8e50d8125f35b5b945",
+      "signing": "unsigned"
     }
   ],
   "linux_source_ci_run": 46880714485,
@@ -126,5 +146,9 @@
     "runtime_sha256": "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46"
   },
   "flatpak_runtime_commit": "55c0997eecae4eeeb6701b6f95c830388eee17280bb4d9e48f5e50368200188b",
-  "flatpak_smoke": "Offline software framebuffer passed inside Flatpak as UID1001, container seccomp unconfined only, no extra capabilities/host changes; FUSE document portal and complete desktop session remain untested."
+  "flatpak_smoke": "Offline software framebuffer passed inside Flatpak as UID1001, container seccomp unconfined only, no extra capabilities/host changes; FUSE document portal and complete desktop session remain untested.",
+  "rejected_android_arm64": {
+    "sha256": "8955cd82e139dfea2a475db931f850f61a2714f9f1b377af069b617879ab26b4",
+    "reason": "Extra armeabi-v7a/x86_64 native Rust/JNI libraries without corresponding Flutter/app libraries; do not label ARM64-only or universal."
+  }
 }
