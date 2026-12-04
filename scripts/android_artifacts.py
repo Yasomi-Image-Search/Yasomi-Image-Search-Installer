@@ -15,6 +15,7 @@ import uuid
 from bundle import reject_secrets
 
 ABIS = {'armeabi-v7a', 'arm64-v8a', 'x86_64', 'x86'}
+ELF_ABIS = {'armeabi-v7a': (1, 40), 'arm64-v8a': (2, 183), 'x86_64': (2, 62), 'x86': (1, 3)}
 
 
 def inspect(path: pathlib.Path):
@@ -35,11 +36,21 @@ def inspect(path: pathlib.Path):
         manifest = 'AndroidManifest.xml' if path.suffix == '.apk' else 'base/manifest/AndroidManifest.xml'
         if manifest not in names:
             raise ValueError('Android package manifest missing')
-        # Inspect names without decompressing untrusted build output.
-        abis = sorted({parts[-2] for name in names if name.endswith('.so')
-                       and len(parts := name.split('/')) >= 3 and parts[-2] in ABIS})
-        if not abis or not any(name.endswith('/libyasomi_native.so') for name in names):
-            raise ValueError('Shared Yasomi Rust engine is missing from Android build')
+        prefix = 'lib/' if path.suffix == '.apk' else 'base/lib/'
+        abis = sorted({parts[0] for name in names if name.startswith(prefix)
+                       and name.endswith('.so') and len(parts := name[len(prefix):].split('/')) == 2})
+        if not abis or not set(abis).issubset(ABIS):
+            raise ValueError('Missing or unsupported Android ABI')
+        for abi in abis:
+            for library in ('libyasomi_native.so', 'libflutter.so', 'libapp.so'):
+                name = f'{prefix}{abi}/{library}'
+                if name not in names:
+                    raise ValueError(f'Incomplete Android ABI: {abi}/{library}')
+                with archive.open(name) as stream:
+                    header = stream.read(20)
+                elf_class, machine = ELF_ABIS[abi]
+                if len(header) != 20 or header[:4] != b'\x7fELF' or header[4] != elf_class or header[5] != 1 or int.from_bytes(header[18:20], 'little') != machine:
+                    raise ValueError(f'Native library architecture mismatch: {abi}/{library}')
     with path.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
     return {'sha256': digest, 'bytes': path.stat().st_size, 'abis': abis,

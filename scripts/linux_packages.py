@@ -87,7 +87,7 @@ pkgdesc='Yasomi native image discovery ({edition})'
 arch=('{architecture}')
 url='https://github.com/Yasomi-Image-Search'
 license=('GPL-3.0-or-later')
-depends=('fontconfig' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libx11' 'libglvnd' 'dbus'{" 'gtk3'" if edition == 'flutter' else ''})
+depends=('fontconfig' 'ttf-dejavu' 'libxkbcommon' 'libxkbcommon-x11' 'wayland' 'libx11' 'libxcursor' 'libxi' 'libxrandr' 'libxinerama' 'libglvnd' 'dbus'{" 'gtk3'" if edition == 'flutter' else ''})
 source=('rootfs.tar.gz')
 sha256sums=('{digest}')
 noextract=('rootfs.tar.gz')
@@ -105,6 +105,8 @@ License: GPL-3.0-or-later
 URL: https://github.com/Yasomi-Image-Search
 Source0: rootfs.tar.gz
 BuildArch: {architecture}
+Requires: libXcursor.so.1()(64bit), libXi.so.6()(64bit), libXrandr.so.2()(64bit), libXinerama.so.1()(64bit), libxkbcommon-x11.so.0()(64bit)
+Requires: dejavu-sans-fonts
 %description
 Yasomi image discovery. Original media licenses and attribution apply.
 %prep
@@ -121,7 +123,7 @@ tar -xzf %{{SOURCE0}} -C %{{buildroot}}
 ''', encoding='utf-8')
     # Flatpak's builder performs actual runtime linking/validation. Prebuilt clients
     # must be built against an SDK no newer than the selected runtime.
-    flatpak = {'app-id': app_id, 'runtime': 'org.freedesktop.Platform', 'runtime-version': '25.08',
+    flatpak = {'app-id': app_id, 'runtime': 'org.freedesktop.Platform', 'runtime-version': '26.08',
                'sdk': 'org.freedesktop.Sdk', 'command': command,
                'finish-args': ['--share=network', '--socket=wayland', '--socket=fallback-x11', '--share=ipc', '--device=dri', '--talk-name=org.freedesktop.secrets'],
                'modules': [{'name': command, 'buildsystem': 'simple',
@@ -135,7 +137,7 @@ tar -xzf %{{SOURCE0}} -C %{{buildroot}}
     apprun = appdir / 'AppRun'
     apprun.write_text(f'#!/bin/sh\nexec "$(dirname "$0")/usr/bin/{command}" "$@"\n', encoding='utf-8', newline='\n')
     apprun.chmod(0o755)
-    dependencies = ('libc6' + (f' (>= {glibc})' if glibc else '')) + ', libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libegl1, libgl1, libdbus-1-3'
+    dependencies = ('libc6' + (f' (>= {glibc})' if glibc else '')) + ', libfontconfig1, fonts-dejavu-core, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libxcursor1, libxi6, libxrandr2, libxinerama1, libegl1, libgl1, libdbus-1-3'
     if edition == 'flutter':
         dependencies += ', libgtk-3-0'
     control = f'Package: {command}\nVersion: {version}\nArchitecture: {ARCHES[architecture][1]}\nMaintainer: Yasomi Image Search contributors\nSection: graphics\nPriority: optional\nDepends: {dependencies}\nHomepage: https://github.com/Yasomi-Image-Search\nDescription: Native privacy-oriented image discovery ({edition})\n Original creator attribution and provider usage terms apply.\n'
@@ -164,7 +166,11 @@ def build_formats(output: pathlib.Path, edition: str, version: str, architecture
         subprocess.run([str(pathlib.Path(appimagetool).resolve()), str(output / f'yasomi-{edition}.AppDir'), str(output / f'yasomi-{edition}-{version}-{architecture}-unsigned.AppImage')], check=True)
     if flatpak:
         app_id = 'org.yasomi.ImageSearch.' + edition.capitalize()
-        subprocess.run(['flatpak-builder', '--repo=flatpak-repo', 'flatpak-build', f'{app_id}.json'], cwd=output, check=True)
+        build = output / 'flatpak-build'
+        shutil.copytree(output / 'rootfs/usr', build / 'files')
+        (build / 'metadata').write_text(f'[Application]\nname={app_id}\nruntime=org.freedesktop.Platform/{architecture}/26.08\nsdk=org.freedesktop.Sdk/{architecture}/26.08\ncommand=yasomi-{edition}\n', encoding='utf-8')
+        subprocess.run(['flatpak', 'build-finish', '--share=network', '--socket=wayland', '--socket=fallback-x11', '--share=ipc', '--device=dri', '--talk-name=org.freedesktop.secrets', 'flatpak-build'], cwd=output, check=True)
+        subprocess.run(['flatpak', 'build-export', 'flatpak-repo', 'flatpak-build'], cwd=output, check=True)
         subprocess.run(['flatpak', 'build-bundle', 'flatpak-repo', f'yasomi-{edition}-{version}-{architecture}-unsigned.flatpak', app_id], cwd=output, check=True)
 
 

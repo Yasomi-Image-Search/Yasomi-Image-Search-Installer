@@ -27,6 +27,7 @@ class LinuxPackageTests(unittest.TestCase):
             flatpak = json.loads((out / 'org.yasomi.ImageSearch.Rust.json').read_text())
             self.assertIn('--socket=wayland', flatpak['finish-args'])
             self.assertNotIn('--filesystem=host', flatpak['finish-args'])
+            self.assertEqual(flatpak['runtime-version'], '26.08')
             self.assertTrue((out / 'yasomi-rust.AppDir/AppRun').exists())
 
     def test_rejects_non_linux_and_wrong_architecture(self):

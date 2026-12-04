@@ -1,5 +1,6 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+mod fonts;
 use slint::ComponentHandle;
 use std::path::PathBuf;
 use yasomi_installer::{install, installed, uninstall, verified_manifest};
@@ -11,6 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if yasomi_installer::platform::relaunch_uninstaller_if_needed(&args)? {
         return Ok(());
     }
+    fonts::initialize()?;
     let ui = SetupWindow::new()?;
     ui.set_windows_shortcuts(cfg!(windows));
     ui.set_updates_supported(cfg!(feature = "updates"));

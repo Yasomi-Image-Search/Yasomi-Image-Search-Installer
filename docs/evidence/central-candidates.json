@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "verified_on": "2026-12-04",
+  "production_release": false,
+  "assets": [
+    {
+      "file": "dist/candidates/flutter-9079353/windows-x86_64-notices/yasomi-0.1.0-windows-x86_64-unsigned.zip",
+      "edition": "flutter",
+      "platform": "windows",
+      "architecture": "x86_64",
+      "source_commit": "90793532f6b4e07fd0d62f924cfbcbf8cd97b8c7",
+      "bytes": 16287915,
+      "sha256": "aebae4d3345eba16474e45554a33bdef71f93130e16206cdc451c6aebb815354",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/flutter-9079353/windows-msix-x86_64/yasomi-flutter-0.1.0-windows-x86_64-unsigned.msix",
+      "edition": "flutter",
+      "platform": "windows",
+      "architecture": "x86_64",
+      "source_commit": "90793532f6b4e07fd0d62f924cfbcbf8cd97b8c7",
+      "bytes": 16335594,
+      "sha256": "d389e36188c6864c18e3e9b31a262b76f998a21b2d116e47f858585fa1590f77",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/rust-38fe64c/linux-verified-x86_64/yasomi-rust_0.1.0_amd64.deb",
+      "edition": "rust",
+      "platform": "linux",
+      "architecture": "x86_64",
+      "source_commit": "38fe64cd13493868620ce45b4fa0099a454209af",
+      "bytes": 10661736,
+      "sha256": "b06b47149af19c0170ebcad5b422d7668a1468894ee9fce123a215b5daf59a3f",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/rust-38fe64c/linux-verified-x86_64/rpmbuild/RPMS/x86_64/yasomi-rust-0.1.0-1.x86_64.rpm",
+      "edition": "rust",
+      "platform": "linux",
+      "architecture": "x86_64",
+      "source_commit": "38fe64cd13493868620ce45b4fa0099a454209af",
+      "bytes": 13695906,
+      "sha256": "abede7ad4ee69f9f7a832c9f69040ca40e7f7294b7341a401233a6b2cb7d008b",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/rust-38fe64c/linux-verified-x86_64/yasomi-rust-0.1.0-1-x86_64.pkg.tar.zst",
+      "edition": "rust",
+      "platform": "linux",
+      "architecture": "x86_64",
+      "source_commit": "38fe64cd13493868620ce45b4fa0099a454209af",
+      "bytes": 13167022,
+      "sha256": "faa01777ee90dae2af4e7468672788a6cb9413731cb43a11b068567f0a1e0be9",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/rust-38fe64c/linux-x86_64/yasomi-rust-0.1.0-x86_64-unsigned.AppImage",
+      "edition": "rust",
+      "platform": "linux",
+      "architecture": "x86_64",
+      "source_commit": "38fe64cd13493868620ce45b4fa0099a454209af",
+      "bytes": 13568504,
+      "sha256": "63f58cbbf7eb5c9b5864af8ca4efa356d18c6ed1ceb5ab3e994b86ad469f6d32",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/rust-38fe64c/linux-flatpak-x86_64/yasomi-rust-0.1.0-x86_64-unsigned.flatpak",
+      "edition": "rust",
+      "platform": "linux",
+      "architecture": "x86_64",
+      "source_commit": "38fe64cd13493868620ce45b4fa0099a454209af",
+      "bytes": 9683416,
+      "sha256": "89eb0ee2ceecf9c861174c59673efb7dd7341660b07ad1faeefbd83ab7642743",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/flutter-b5b713c/windows-msix-x86_64/yasomi-flutter-0.1.0-windows-x86_64-unsigned.msix",
+      "edition": "flutter",
+      "platform": "windows",
+      "architecture": "x86_64",
+      "source_commit": "b5b713c498fe446ae52e94d2baf2429830328be3",
+      "bytes": 16591290,
+      "sha256": "7646020419d308643f584ea0641eb85d724244125faa48ab02b21209b58e414a",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/flutter-b5b713c/windows-x86_64/yasomi-0.1.0-windows-x86_64-unsigned.zip",
+      "edition": "flutter",
+      "platform": "windows",
+      "architecture": "x86_64",
+      "source_commit": "b5b713c498fe446ae52e94d2baf2429830328be3",
+      "bytes": 16550122,
+      "sha256": "6ccdc8a04fff66582904fac7fafd420b8b9de54885600c8e50d8125f35b5b945",
+      "signing": "unsigned"
+    },
+    {
+      "file": "dist/candidates/mobile-1b552e0/android/yasomi-mobile-0.1.0-android-universal-signing-unverified.aab",
+      "edition": "mobile",
+      "platform": "android",
+      "architecture": "universal",
+      "source_commit": "1b552e0949df62d26807587753e37bf17c5a52fd",
+      "bytes": 66828293,
+      "sha256": "3dbd05cf41d4d3dac69b62553f889b6783997e6009433ebb8c34b4a66d8d8231",
+      "signing": "unverified"
+    },
+    {
+      "file": "dist/candidates/mobile-1b552e0/android/yasomi-mobile-0.1.0-android-universal-signing-unverified.apk",
+      "edition": "mobile",
+      "platform": "android",
+      "architecture": "universal",
+      "source_commit": "1b552e0949df62d26807587753e37bf17c5a52fd",
+      "bytes": 67215456,
+      "sha256": "72706c28a7df042df8a652d549ff05cb9cfa7d332195793dfb85e902499bcf87",
+      "signing": "unverified"
+    }
+  ],
+  "linux_source_ci_run": 46880714485,
+  "linux_minimum_glibc": "2.43",
+  "test_evidence": "See docs/VERIFICATION.md; package build success is distinguished from target installation/runtime validation.",
+  "runtime_images": {
+    "ubuntu26.04": "sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+    "archlinux": "sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7"
+  },
+  "appimage_tools": {
+    "appimagetool_sha256": "e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03",
+    "runtime_sha256": "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46"
+  },
+  "flatpak_runtime_commit": "55c0997eecae4eeeb6701b6f95c830388eee17280bb4d9e48f5e50368200188b",
+  "flatpak_smoke": "Offline software framebuffer passed inside Flatpak as UID1001, container seccomp unconfined only, no extra capabilities/host changes; FUSE document portal and complete desktop session remain untested."
+}

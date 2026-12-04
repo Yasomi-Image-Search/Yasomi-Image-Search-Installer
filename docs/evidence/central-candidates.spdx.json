@@ -1,0 +1,204 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "Yasomi verified development candidates",
+  "documentNamespace": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/sbom/2dd5718c-48d0-4234-a27f-3cbf6557bc7c",
+  "creationInfo": {
+    "creators": [
+      "Tool: yasomi-central-packaging"
+    ],
+    "created": "2026-12-04T09:32:36Z"
+  },
+  "files": [
+    {
+      "fileName": "dist/candidates/flutter-9079353/windows-x86_64-notices/yasomi-0.1.0-windows-x86_64-unsigned.zip",
+      "SPDXID": "SPDXRef-File-0",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "aebae4d3345eba16474e45554a33bdef71f93130e16206cdc451c6aebb815354"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/flutter-9079353/windows-msix-x86_64/yasomi-flutter-0.1.0-windows-x86_64-unsigned.msix",
+      "SPDXID": "SPDXRef-File-1",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d389e36188c6864c18e3e9b31a262b76f998a21b2d116e47f858585fa1590f77"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/rust-38fe64c/linux-verified-x86_64/yasomi-rust_0.1.0_amd64.deb",
+      "SPDXID": "SPDXRef-File-2",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b06b47149af19c0170ebcad5b422d7668a1468894ee9fce123a215b5daf59a3f"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/rust-38fe64c/linux-verified-x86_64/rpmbuild/RPMS/x86_64/yasomi-rust-0.1.0-1.x86_64.rpm",
+      "SPDXID": "SPDXRef-File-3",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "abede7ad4ee69f9f7a832c9f69040ca40e7f7294b7341a401233a6b2cb7d008b"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/rust-38fe64c/linux-verified-x86_64/yasomi-rust-0.1.0-1-x86_64.pkg.tar.zst",
+      "SPDXID": "SPDXRef-File-4",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "faa01777ee90dae2af4e7468672788a6cb9413731cb43a11b068567f0a1e0be9"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/rust-38fe64c/linux-x86_64/yasomi-rust-0.1.0-x86_64-unsigned.AppImage",
+      "SPDXID": "SPDXRef-File-5",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "63f58cbbf7eb5c9b5864af8ca4efa356d18c6ed1ceb5ab3e994b86ad469f6d32"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/rust-38fe64c/linux-flatpak-x86_64/yasomi-rust-0.1.0-x86_64-unsigned.flatpak",
+      "SPDXID": "SPDXRef-File-6",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "89eb0ee2ceecf9c861174c59673efb7dd7341660b07ad1faeefbd83ab7642743"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/flutter-b5b713c/windows-msix-x86_64/yasomi-flutter-0.1.0-windows-x86_64-unsigned.msix",
+      "SPDXID": "SPDXRef-File-7",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7646020419d308643f584ea0641eb85d724244125faa48ab02b21209b58e414a"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/flutter-b5b713c/windows-x86_64/yasomi-0.1.0-windows-x86_64-unsigned.zip",
+      "SPDXID": "SPDXRef-File-8",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6ccdc8a04fff66582904fac7fafd420b8b9de54885600c8e50d8125f35b5b945"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/mobile-1b552e0/android/yasomi-mobile-0.1.0-android-universal-signing-unverified.aab",
+      "SPDXID": "SPDXRef-File-9",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3dbd05cf41d4d3dac69b62553f889b6783997e6009433ebb8c34b4a66d8d8231"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "fileName": "dist/candidates/mobile-1b552e0/android/yasomi-mobile-0.1.0-android-universal-signing-unverified.apk",
+      "SPDXID": "SPDXRef-File-10",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "72706c28a7df042df8a652d549ff05cb9cfa7d332195793dfb85e902499bcf87"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-0"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-1"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-2"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-3"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-4"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-5"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-6"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-7"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-8"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-9"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-File-10"
+    }
+  ]
+}

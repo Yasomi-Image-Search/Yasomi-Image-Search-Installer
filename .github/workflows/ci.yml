@@ -27,17 +27,17 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir -p qa
-          xvfb-run env SLINT_BACKEND=winit-software target/release/yasomi-setup --smoke-test --snapshot qa/setup-x11-software.png
-          xvfb-run env LIBGL_ALWAYS_SOFTWARE=1 SLINT_BACKEND=winit-femtovg target/release/yasomi-setup --smoke-test --snapshot qa/setup-x11-femtovg.png
+          xvfb-run -a env SLINT_BACKEND=winit-software target/release/yasomi-setup --no-system-fonts --smoke-test --snapshot qa/setup-x11-software.png
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 SLINT_BACKEND=winit-femtovg target/release/yasomi-setup --no-system-fonts --smoke-test --snapshot qa/setup-x11-femtovg.png
       - name: Windows native smoke test
         if: runner.os == 'Windows'
         run: |
           New-Item -ItemType Directory -Force qa | Out-Null
           $env:SLINT_BACKEND='winit-software'
-          $process = Start-Process -FilePath (Resolve-Path target/release/yasomi-setup.exe) -ArgumentList '--smoke-test', '--snapshot', 'qa/setup-windows-software.png' -WindowStyle Hidden -Wait -PassThru
+          $process = Start-Process -FilePath (Resolve-Path target/release/yasomi-setup.exe) -ArgumentList '--no-system-fonts', '--smoke-test', '--snapshot', 'qa/setup-windows-software.png' -WindowStyle Hidden -Wait -PassThru
           if ($process.ExitCode -ne 0) { exit $process.ExitCode }
           $env:SLINT_BACKEND='winit-femtovg'
-          $process = Start-Process -FilePath (Resolve-Path target/release/yasomi-setup.exe) -ArgumentList '--smoke-test', '--snapshot', 'qa/setup-windows-femtovg.png' -WindowStyle Hidden -Wait -PassThru
+          $process = Start-Process -FilePath (Resolve-Path target/release/yasomi-setup.exe) -ArgumentList '--no-system-fonts', '--smoke-test', '--snapshot', 'qa/setup-windows-femtovg.png' -WindowStyle Hidden -Wait -PassThru
           if ($process.ExitCode -ne 0) { exit $process.ExitCode }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
