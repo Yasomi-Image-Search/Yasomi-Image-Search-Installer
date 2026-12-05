@@ -40,7 +40,9 @@ rpm)
     docker run --rm -e EDITION="$edition" -e GITHUB_ACTIONS=true \
       -v "$output:/output" -v "$repo/scripts:/checks:ro" fedora:45 bash -euc '
         dnf install -y /output/*.rpm xorg-x11-server-Xvfb xorg-x11-xauth xdotool ImageMagick mesa-dri-drivers libwayland-client libwayland-cursor libwayland-egl mesa-libEGL mesa-libGL
-        rpm --checksig /output/*.rpm
+        # Candidates are deliberately unsigned: validate digests without making
+        # a publisher-signature assertion under Fedora's stricter RPM policy.
+        rpm --checksig --nosignature /output/*.rpm
         bash /checks/actions_smoke_linux.sh "$EDITION" "/usr/bin/yasomi-$EDITION" /output/qa/installed-rpm.png
         printf preserved > "/usr/lib/yasomi-$EDITION/qa-preferences.json"
         dnf remove -y "yasomi-$EDITION"
@@ -86,11 +88,13 @@ appimage)
     ;;
 flatpak)
     sudo apt-get update -qq
-    sudo apt-get install -y flatpak xvfb xauth dbus-x11
+    sudo apt-get install -y flatpak xvfb xauth dbus-x11 librsvg2-common
     mkdir "$output/flatpak-build"
     cp -a "$input/rootfs/usr" "$output/flatpak-build/files"
     chmod +x "$output/flatpak-build/files/bin/$command" "$output/flatpak-build/files/lib/$command/$executable"
     app_id="org.yasomi.ImageSearch.${edition^}"
+    # Export the shared original PNG. It validates without optional SVG loaders.
+    rm "$output/flatpak-build/files/share/icons/hicolor/scalable/apps/$app_id.svg"
     printf '[Application]\nname=%s\nruntime=org.freedesktop.Platform/x86_64/26.08\nsdk=org.freedesktop.Sdk/x86_64/26.08\ncommand=%s\n' "$app_id" "$command" > "$output/flatpak-build/metadata"
     flatpak build-finish --share=network --socket=wayland --socket=fallback-x11 --share=ipc --device=dri --talk-name=org.freedesktop.secrets "$output/flatpak-build"
     flatpak build-export "$output/flatpak-repo" "$output/flatpak-build"

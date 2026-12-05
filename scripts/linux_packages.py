@@ -71,6 +71,9 @@ def prepare(bundle: pathlib.Path, output: pathlib.Path, edition: str, version: s
     icons.mkdir(parents=True)
     icon = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#080808"/><path d="M58 62h38l32 53 32-53h38l-52 88v44h-36v-44z" fill="#8b5cf6"/><circle cx="195" cy="61" r="11" fill="#c084fc"/></svg>\n'
     (icons / f'{app_id}.svg').write_text(icon, encoding='utf-8')
+    raster = root / 'usr/share/icons/hicolor/256x256/apps'
+    raster.mkdir(parents=True)
+    shutil.copyfile(pathlib.Path(__file__).resolve().parents[1] / 'assets/yasomi-mark.png', raster / f'{app_id}.png')
     license_dir = root / 'usr/share/licenses' / command
     license_dir.mkdir(parents=True)
     shutil.copyfile(pathlib.Path(__file__).resolve().parents[1] / 'LICENSE', license_dir / 'LICENSE')
@@ -168,6 +171,7 @@ def build_formats(output: pathlib.Path, edition: str, version: str, architecture
         app_id = 'org.yasomi.ImageSearch.' + edition.capitalize()
         build = output / 'flatpak-build'
         shutil.copytree(output / 'rootfs/usr', build / 'files')
+        (build / 'files/share/icons/hicolor/scalable/apps' / f'{app_id}.svg').unlink()
         (build / 'metadata').write_text(f'[Application]\nname={app_id}\nruntime=org.freedesktop.Platform/{architecture}/26.08\nsdk=org.freedesktop.Sdk/{architecture}/26.08\ncommand=yasomi-{edition}\n', encoding='utf-8')
         subprocess.run(['flatpak', 'build-finish', '--share=network', '--socket=wayland', '--socket=fallback-x11', '--share=ipc', '--device=dri', '--talk-name=org.freedesktop.secrets', 'flatpak-build'], cwd=output, check=True)
         subprocess.run(['flatpak', 'build-export', 'flatpak-repo', 'flatpak-build'], cwd=output, check=True)

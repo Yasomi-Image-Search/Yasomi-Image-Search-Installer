@@ -98,6 +98,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo test --locked --lib uninstall_registration_round_trip -- --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Collected Windows client upgrade, shortcuts and graphical self-uninstall
+        if: inputs.platform == 'windows'
+        run: |
+          $env:YASOMI_CLIENT_BUNDLE=(Resolve-Path collected/bundle).Path
+          $env:YASOMI_CLIENT_EDITION=$env:CLIENT_EDITION
+          cargo test --locked --test hosted_windows -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test-only signed MSIX OS installation and removal
+        if: inputs.platform == 'windows'
+        run: |
+          $package=Get-ChildItem candidate-msix/*.msix | Select-Object -First 1
+          ./scripts/actions_windows_msix.ps1 -UnsignedPackage $package.FullName -Edition $env:CLIENT_EDITION
       - name: Prepare Linux package inputs and DEB/RPM candidates
         if: inputs.platform == 'linux'
         shell: bash
@@ -119,7 +131,12 @@ jobs:
         run: python scripts/actions_android_signatures.py candidate
       - name: Retain exact source provenance
         shell: bash
-        run: cp collected/origin.json candidate/source-provenance.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp collected/origin.json candidate/source-provenance.json
+          cp collected/corresponding-client-source.zip candidate/
+          gh api "repos/$GITHUB_REPOSITORY/zipball/$GITHUB_SHA" > candidate/corresponding-installer-source.zip
       - name: Inventory actual package bytes
         run: python scripts/actions_package_inventory.py candidate
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

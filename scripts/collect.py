@@ -66,6 +66,8 @@ def collect(edition: str, run_id: int, expected_sha: str, artifact: str, output:
     if edition == 'rust':
         normalize_native(output / 'payload' / edition)
     stage_bundle(edition, output / 'payload' / edition, output / 'bundle')
+    with (output / 'corresponding-client-source.zip').open('xb') as archive:
+        subprocess.run(['gh', 'api', f'repos/{repo}/zipball/{expected_sha}'], stdout=archive, check=True)
     (output / 'origin.json').write_text(json.dumps({
         'repository': repo, 'run_id': run_id, 'commit': expected_sha,
         'artifact': artifact, 'workflow': metadata.get('path'),

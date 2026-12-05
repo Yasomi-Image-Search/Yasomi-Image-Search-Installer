@@ -1,0 +1,43 @@
+param([Parameter(Mandatory=$true)][string]$Executable,[Parameter(Mandatory=$true)][string]$Target)
+$ErrorActionPreference='Stop'
+if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Hosted runner only' }
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$env:SLINT_BACKEND='winit-software'
+$original=Start-Process -FilePath $Executable -ArgumentList '--uninstall',('"'+$Target+'"') -PassThru -WindowStyle Hidden
+$helper=$null
+try {
+    if (!$original.WaitForExit(15000)) { throw 'Installed uninstaller did not relaunch its temporary copy' }
+    $deadline=[DateTime]::UtcNow.AddSeconds(30)
+    do {
+        $helper=Get-Process -Name "yasomi-uninstall-$($original.Id)-*" -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+        if ($helper) { break }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    if (!$helper) { throw 'Owned temporary uninstaller window was not found' }
+    $temporaryExecutable=$helper.Path
+    for ($click=0; $click -lt 2; $click++) {
+        $helper.Refresh()
+        $root=[System.Windows.Automation.AutomationElement]::FromHandle($helper.MainWindowHandle)
+        if ($root.Current.ProcessId -ne $helper.Id) { throw 'UIA root belongs to another process' }
+        $name=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,'Uninstall files')
+        $kind=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
+        $button=$root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.AndCondition]::new($name,$kind))
+        if (!$button -or !$button.Current.IsEnabled) { throw 'Enabled native uninstall button was not exposed to UIA' }
+        ([System.Windows.Automation.InvokePattern]$button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)).Invoke()
+        Start-Sleep -Milliseconds 500
+    }
+    $deadline=[DateTime]::UtcNow.AddSeconds(60)
+    while ((Test-Path -LiteralPath $Executable) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
+    if (Test-Path -LiteralPath $Executable) { throw 'GUI uninstall did not remove the manifest-owned installed copy' }
+    [void]$helper.CloseMainWindow()
+    if (!$helper.WaitForExit(15000)) { throw 'Temporary uninstaller did not close' }
+    $deadline=[DateTime]::UtcNow.AddSeconds(20)
+    while ((Test-Path -LiteralPath $temporaryExecutable) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
+    if (Test-Path -LiteralPath $temporaryExecutable) { throw 'Temporary uninstaller cleanup did not complete' }
+    Write-Output 'Real two-click GUI self-uninstall and temporary-copy cleanup passed.'
+} finally {
+    foreach ($owned in @($original,$helper)) {
+        if ($owned) { $owned.Refresh(); if (!$owned.HasExited) { $owned.Kill(); $owned.WaitForExit() }; $owned.Dispose() }
+    }
+}
