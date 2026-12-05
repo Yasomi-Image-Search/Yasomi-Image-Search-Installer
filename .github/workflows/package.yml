@@ -57,6 +57,7 @@ jobs:
           else
             test "$TARGET_PLATFORM" != android
           fi
+          if [ "$TARGET_PLATFORM" != android ]; then test "$TARGET_ARCH" = x86_64; fi
       - name: Test packaging logic
         run: python -m unittest discover -s scripts -p 'test_*.py'
       - name: Collect exact successful build with provenance
@@ -81,6 +82,22 @@ jobs:
           mkdir -p "package-payload/$CLIENT_EDITION"
           cp -a collected/bundle/. "package-payload/$CLIENT_EDITION/"
           python scripts/bundle.py package-payload candidate --version "$RELEASE_VERSION" --platform windows --arch "$TARGET_ARCH"
+      - name: Build standard unsigned MSIX
+        if: inputs.platform == 'windows'
+        run: |
+          $tool = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$tool) { throw 'Windows SDK MakeAppx is required' }
+          python scripts/windows_msix.py collected/bundle candidate-msix --edition $env:CLIENT_EDITION --version $env:RELEASE_VERSION --arch $env:TARGET_ARCH --publisher 'CN=Yasomi Development' --makeappx $tool.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Actual collected Rust client installation lifecycle
+        if: inputs.platform == 'windows' && inputs.edition == 'rust'
+        run: |
+          $env:YASOMI_NATIVE_CLIENT_EXE=(Resolve-Path collected/bundle/yasomi-desktop.exe).Path
+          $env:YASOMI_NATIVE_CLIENT_SHA256=(Get-FileHash $env:YASOMI_NATIVE_CLIENT_EXE -Algorithm SHA256).Hash.ToLowerInvariant()
+          cargo test --locked --test process_lifecycle real_native_client_install_render_upgrade_and_uninstall -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked --lib uninstall_registration_round_trip -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Prepare Linux package inputs and DEB/RPM candidates
         if: inputs.platform == 'linux'
         shell: bash
@@ -95,10 +112,57 @@ jobs:
         if: inputs.platform == 'android'
         shell: bash
         run: python scripts/android_artifacts.py collected/bundle candidate --version "$RELEASE_VERSION"
+      - name: Inspect Android signatures without inventing publisher trust
+        if: inputs.platform == 'android'
+        env:
+          YASOMI_ANDROID_CERT_SHA256: ${{ vars.YASOMI_ANDROID_CERT_SHA256 }}
+        run: python scripts/actions_android_signatures.py candidate
       - name: Retain exact source provenance
         shell: bash
         run: cp collected/origin.json candidate/source-provenance.json
+      - name: Inventory actual package bytes
+        run: python scripts/actions_package_inventory.py candidate
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: inputs.platform == 'linux'
+        with:
+          name: verified-linux-package-input
+          path: |
+            collected/
+            candidate/
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: package-candidate-${{ inputs.edition }}-${{ inputs.platform }}-${{ inputs.architecture }}
           path: candidate/
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: inputs.platform == 'windows'
+        with:
+          name: unsigned-msix-${{ inputs.edition }}-${{ inputs.architecture }}
+          path: candidate-msix/
+  linux-formats:
+    if: inputs.platform == 'linux'
+    needs: candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [deb, rpm, arch, appimage, flatpak]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: verified-linux-package-input
+          path: input
+      - name: Build and exercise real package on hosted infrastructure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORMAT: ${{ matrix.format }}
+          CLIENT_EDITION: ${{ inputs.edition }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: bash scripts/actions_linux_packages.sh "$FORMAT" input/candidate "format-$FORMAT" "$CLIENT_EDITION" "$RELEASE_VERSION"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: linux-${{ inputs.edition }}-${{ matrix.format }}-candidate-and-qa
+          path: format-${{ matrix.format }}/
+          if-no-files-found: warn

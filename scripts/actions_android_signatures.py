@@ -1,0 +1,37 @@
+"""Hosted Android signature evidence. Unsigned development output is not trust."""
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import zipfile
+
+if os.environ.get('GITHUB_ACTIONS') != 'true':
+    raise SystemExit('Run signature inspection only on GitHub Actions')
+root = pathlib.Path(sys.argv[1])
+sdk = pathlib.Path(os.environ['ANDROID_HOME']) / 'build-tools'
+tools = sorted(sdk.glob('*/apksigner'))
+if not tools:
+    raise RuntimeError('Android SDK apksigner must be installed on the runner')
+expected = os.environ.get('YASOMI_ANDROID_CERT_SHA256', '').replace(':', '').lower()
+if expected and not re.fullmatch('[0-9a-f]{64}', expected):
+    raise ValueError('Configured public Android certificate fingerprint is malformed')
+evidence = []
+for path in sorted(root.glob('*')):
+    if path.suffix not in ('.apk', '.aab'):
+        continue
+    with zipfile.ZipFile(path) as archive:
+        jar_signatures = [name for name in archive.namelist() if name.startswith('META-INF/') and name.upper().endswith(('.RSA', '.DSA', '.EC', '.SF'))]
+    result = {'file': path.name, 'jar_signature_entries': jar_signatures, 'publisher_trust': 'unconfigured' if not expected else 'configured'}
+    if path.suffix == '.apk':
+        inspection = subprocess.run([str(tools[-1]), 'verify', '--verbose', '--print-certs', str(path)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        result['apk_signature_verified'] = inspection.returncode == 0
+        result['apksigner_exit'] = inspection.returncode
+        fingerprints = re.findall(r'certificate SHA-256 digest:\s*([0-9a-fA-F]+)', inspection.stdout)
+        result['certificate_sha256'] = fingerprints
+        (root / f'{path.name}.apksigner.txt').write_text(inspection.stdout, encoding='utf-8')
+        if expected and (inspection.returncode or expected not in [f.lower() for f in fingerprints]):
+            raise ValueError('APK does not match the provisioned publisher certificate')
+    evidence.append(result)
+(root / 'signing-evidence.json').write_text(json.dumps({'production_release': False, 'assets': evidence}, indent=2), encoding='utf-8')
