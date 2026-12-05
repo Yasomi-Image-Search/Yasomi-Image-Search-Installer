@@ -59,7 +59,10 @@ jobs:
           fi
           if [ "$TARGET_PLATFORM" != android ]; then test "$TARGET_ARCH" = x86_64; fi
       - name: Test packaging logic
-        run: python -m unittest discover -s scripts -p 'test_*.py'
+        shell: bash
+        run: |
+          bash -n scripts/actions_linux_packages.sh scripts/actions_smoke_linux.sh
+          python -m unittest discover -s scripts -p 'test_*.py'
       - name: Collect exact successful build with provenance
         shell: bash
         env:

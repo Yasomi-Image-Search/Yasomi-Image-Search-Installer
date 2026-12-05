@@ -41,7 +41,7 @@ rpm)
       -v "$output:/output" -v "$repo/scripts:/checks:ro" fedora:45 bash -euc '
         dnf install -y /output/*.rpm xorg-x11-server-Xvfb xorg-x11-xauth xdotool ImageMagick mesa-dri-drivers libwayland-client libwayland-cursor libwayland-egl mesa-libEGL mesa-libGL
         # Candidates are deliberately unsigned: validate digests without making
-        # a publisher-signature assertion under Fedora's stricter RPM policy.
+        # a publisher-signature assertion under modern Fedora RPM policy.
         rpm --checksig --nosignature /output/*.rpm
         bash /checks/actions_smoke_linux.sh "$EDITION" "/usr/bin/yasomi-$EDITION" /output/qa/installed-rpm.png
         printf preserved > "/usr/lib/yasomi-$EDITION/qa-preferences.json"
