@@ -106,7 +106,7 @@ jobs:
           cargo test --locked --test hosted_windows -- --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test-only signed MSIX OS installation and removal
-        if: inputs.platform == 'windows'
+        if: always() && inputs.platform == 'windows'
         run: |
           $package=Get-ChildItem candidate-msix/*.msix | Select-Object -First 1
           ./scripts/actions_windows_msix.ps1 -UnsignedPackage $package.FullName -Edition $env:CLIENT_EDITION
@@ -147,11 +147,13 @@ jobs:
             collected/
             candidate/
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
         with:
           name: package-candidate-${{ inputs.edition }}-${{ inputs.platform }}-${{ inputs.architecture }}
           path: candidate/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        if: inputs.platform == 'windows'
+        if: always() && inputs.platform == 'windows'
         with:
           name: unsigned-msix-${{ inputs.edition }}-${{ inputs.architecture }}
           path: candidate-msix/
