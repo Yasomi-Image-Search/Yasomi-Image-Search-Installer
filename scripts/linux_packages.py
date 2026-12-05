@@ -122,6 +122,7 @@ tar -xzf %{{SOURCE0}} -C %{{buildroot}}
 /usr/lib/{command}
 /usr/share/applications/{app_id}.desktop
 /usr/share/icons/hicolor/scalable/apps/{app_id}.svg
+/usr/share/icons/hicolor/256x256/apps/{app_id}.png
 %license /usr/share/licenses/{command}/LICENSE
 ''', encoding='utf-8')
     # Flatpak's builder performs actual runtime linking/validation. Prebuilt clients

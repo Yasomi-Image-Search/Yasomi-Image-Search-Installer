@@ -97,12 +97,20 @@ fn collected_client_upgrade_shortcuts_and_graphical_self_uninstall() {
         .arg("-Executable")
         .arg(target.join(&edition).join("yasomi-setup.exe"))
         .arg("-Target")
-        .arg(&target));
+        .arg(&target)
+        .arg("-ShortcutName")
+        .arg(shortcut_name));
     assert!(!executable.exists());
-    assert_eq!(fs::read(target.join("qa-preferences.json")).unwrap(), b"preserved");
     assert_eq!(
-        fs::read(temp.path().join(".installed client with spaces-backup/qa-preferences.json"))
-            .unwrap(),
+        fs::read(target.join("qa-preferences.json")).unwrap(),
+        b"preserved"
+    );
+    assert_eq!(
+        fs::read(
+            temp.path()
+                .join(".installed client with spaces-backup/qa-preferences.json")
+        )
+        .unwrap(),
         b"preserved"
     );
     // Both operations are idempotent and must find no remaining owned state.

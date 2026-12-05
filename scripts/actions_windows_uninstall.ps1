@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Executable,[Parameter(Mandatory=$true)][string]$Target)
+param([Parameter(Mandatory=$true)][string]$Executable,[Parameter(Mandatory=$true)][string]$Target,[Parameter(Mandatory=$true)][string]$ShortcutName)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Hosted runner only' }
 Add-Type -AssemblyName UIAutomationClient
@@ -30,6 +30,15 @@ try {
     $deadline=[DateTime]::UtcNow.AddSeconds(60)
     while ((Test-Path -LiteralPath $Executable) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
     if (Test-Path -LiteralPath $Executable) { throw 'GUI uninstall did not remove the manifest-owned installed copy' }
+    $deadline=[DateTime]::UtcNow.AddSeconds(30)
+    do {
+        $links=@('Desktop','Programs') | ForEach-Object { Join-Path ([Environment]::GetFolderPath($_)) ($ShortcutName+'.lnk') }
+        $remainingLinks=@($links | Where-Object { Test-Path -LiteralPath $_ })
+        $registration=@(Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall -ErrorAction SilentlyContinue | Get-ItemProperty | Where-Object { $_.DisplayName -like 'Yasomi*' -and $_.InstallLocation -eq $Target })
+        if ($remainingLinks.Count -eq 0 -and $registration.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $deadline)
+    if ($remainingLinks.Count -ne 0 -or $registration.Count -ne 0) { throw 'GUI uninstall left owned shortcuts or its per-user registration' }
     [void]$helper.CloseMainWindow()
     if (!$helper.WaitForExit(15000)) { throw 'Temporary uninstaller did not close' }
     $deadline=[DateTime]::UtcNow.AddSeconds(20)

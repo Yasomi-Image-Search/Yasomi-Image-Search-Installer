@@ -29,6 +29,8 @@ class LinuxPackageTests(unittest.TestCase):
             self.assertNotIn('--filesystem=host', flatpak['finish-args'])
             self.assertEqual(flatpak['runtime-version'], '26.08')
             self.assertTrue((out / 'yasomi-rust.AppDir/AppRun').exists())
+            self.assertTrue((tree / 'usr/share/icons/hicolor/256x256/apps/org.yasomi.ImageSearch.Rust.png').exists())
+            self.assertIn('/usr/share/icons/hicolor/256x256/apps/org.yasomi.ImageSearch.Rust.png', (out / 'yasomi-rust.spec').read_text())
 
     def test_rejects_non_linux_and_wrong_architecture(self):
         with tempfile.TemporaryDirectory() as name:
