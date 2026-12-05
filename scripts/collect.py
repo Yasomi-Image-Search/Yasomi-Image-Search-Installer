@@ -5,6 +5,7 @@ import pathlib
 import re
 import subprocess
 import shutil
+from bundle import reject_secrets
 
 REPOS = {
     'rust': 'Yasomi-Image-Search-Desktop-Rust',
@@ -26,6 +27,19 @@ def normalize_native(payload: pathlib.Path):
             for directory in (nested.parent, nested.parent.parent):
                 if not any(directory.iterdir()):
                     directory.rmdir()
+
+def stage_bundle(edition: str, payload: pathlib.Path, output: pathlib.Path):
+    source = payload
+    if edition == 'flutter':
+        executables = [p for p in payload.rglob('*') if p.name in ('yasomi_desktop', 'yasomi_desktop.exe') and p.is_file()]
+        if len(executables) != 1:
+            raise ValueError('Expected exactly one complete Flutter desktop bundle')
+        source = executables[0].parent
+    for path in [source, *source.rglob('*')]:
+        if path.is_symlink() or path.is_junction():
+            raise ValueError('Collected build output must not contain links')
+        reject_secrets(path.relative_to(source))
+    shutil.copytree(source, output, symlinks=True)
 
 def validate_run(metadata: dict, expected_sha: str):
     if not re.fullmatch(r'[0-9a-f]{40}', expected_sha):
@@ -51,6 +65,7 @@ def collect(edition: str, run_id: int, expected_sha: str, artifact: str, output:
                     '--name', artifact, '--dir', str(output / 'payload' / edition)], check=True)
     if edition == 'rust':
         normalize_native(output / 'payload' / edition)
+    stage_bundle(edition, output / 'payload' / edition, output / 'bundle')
     (output / 'origin.json').write_text(json.dumps({
         'repository': repo, 'run_id': run_id, 'commit': expected_sha,
         'artifact': artifact, 'workflow': metadata.get('path'),

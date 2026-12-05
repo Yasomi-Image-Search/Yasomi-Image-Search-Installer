@@ -1,9 +1,25 @@
 import unittest
-from collect import validate_run, normalize_native
+from collect import validate_run, normalize_native, stage_bundle
 import pathlib
 import tempfile
 
 class CollectionTests(unittest.TestCase):
+    def test_preserves_complete_nested_flutter_bundle(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = pathlib.Path(name)
+            payload = root / 'artifact'
+            bundle = payload / 'windows/x64/runner/Release'
+            (bundle / 'data').mkdir(parents=True)
+            (bundle / 'yasomi_desktop.exe').write_bytes(b'host fixture')
+            (bundle / 'flutter_windows.dll').write_bytes(b'runtime fixture')
+            (bundle / 'data/app.so').write_bytes(b'app fixture')
+            stage_bundle('flutter', payload, root / 'staged')
+            self.assertEqual((root / 'staged/data/app.so').read_bytes(), b'app fixture')
+            self.assertEqual((root / 'staged/flutter_windows.dll').read_bytes(), b'runtime fixture')
+            (payload / 'yasomi_desktop.exe').write_bytes(b'ambiguous host')
+            with self.assertRaises(ValueError):
+                stage_bundle('flutter', payload, root / 'ambiguous')
+
     def test_normalizes_actual_native_ci_layout_and_rejects_conflict(self):
         with tempfile.TemporaryDirectory() as name:
             root = pathlib.Path(name)

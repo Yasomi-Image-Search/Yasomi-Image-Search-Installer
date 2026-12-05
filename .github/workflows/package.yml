@@ -35,6 +35,7 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
 jobs:
   candidate:
     runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
@@ -61,9 +62,8 @@ jobs:
       - name: Collect exact successful build with provenance
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.YASOMI_ARTIFACT_READ_TOKEN }}
+          GH_TOKEN: ${{ secrets.YASOMI_ARTIFACT_READ_TOKEN || github.token }}
         run: |
-          test -n "$GH_TOKEN"
           python scripts/collect.py "$CLIENT_EDITION" "$CLIENT_RUN" "$CLIENT_SHA" "$CLIENT_ARTIFACT" collected
       - name: Build and verify Windows installer
         if: inputs.platform == 'windows'
@@ -72,26 +72,29 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --locked --release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item target/release/yasomi-setup.exe "collected/payload/$env:CLIENT_EDITION/yasomi-setup.exe"
-          Copy-Item LICENSE "collected/payload/$env:CLIENT_EDITION/INSTALLER-LICENSE"
+          Copy-Item target/release/yasomi-setup.exe "collected/bundle/yasomi-setup.exe"
+          Copy-Item LICENSE "collected/bundle/INSTALLER-LICENSE"
       - name: Prepare Windows portable candidate
         if: inputs.platform == 'windows'
         shell: bash
-        run: python scripts/bundle.py collected/payload candidate --version "$RELEASE_VERSION" --platform windows --arch "$TARGET_ARCH"
+        run: |
+          mkdir -p "package-payload/$CLIENT_EDITION"
+          cp -a collected/bundle/. "package-payload/$CLIENT_EDITION/"
+          python scripts/bundle.py package-payload candidate --version "$RELEASE_VERSION" --platform windows --arch "$TARGET_ARCH"
       - name: Prepare Linux package inputs and DEB/RPM candidates
         if: inputs.platform == 'linux'
         shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install -y rpm dpkg-dev
-          python scripts/linux_packages.py "collected/payload/$CLIENT_EDITION" candidate --edition "$CLIENT_EDITION" --version "$RELEASE_VERSION" --arch "$TARGET_ARCH" --deb --rpm
+          python scripts/linux_packages.py collected/bundle candidate --edition "$CLIENT_EDITION" --version "$RELEASE_VERSION" --arch "$TARGET_ARCH" --deb --rpm
           dpkg-deb --info candidate/*.deb
           dpkg-deb --contents candidate/*.deb
           rpm -qpi candidate/rpmbuild/RPMS/*/*.rpm
       - name: Prepare Android candidate inventory
         if: inputs.platform == 'android'
         shell: bash
-        run: python scripts/android_artifacts.py collected/payload/mobile candidate --version "$RELEASE_VERSION"
+        run: python scripts/android_artifacts.py collected/bundle candidate --version "$RELEASE_VERSION"
       - name: Retain exact source provenance
         shell: bash
         run: cp collected/origin.json candidate/source-provenance.json
