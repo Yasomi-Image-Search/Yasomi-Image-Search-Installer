@@ -17,12 +17,22 @@ else
         window=""
         for attempt in $(seq 1 120); do
             kill -0 "$client_pid"
-            window=$(xdotool search --onlyvisible --pid "$client_pid" 2>/dev/null | head -1 || true)
+            # AppImage keeps a cleanup launcher parent. Accept only a window
+            # owned by that exact process or one of its verified descendants.
+            for candidate in $(xdotool search --onlyvisible --name "^Yasomi Image Search$" 2>/dev/null || true); do
+                owner=$(xdotool getwindowpid "$candidate" 2>/dev/null || true)
+                for depth in $(seq 1 16); do
+                    [[ "$owner" =~ ^[0-9]+$ && "$owner" -gt 1 ]] || break
+                    if [[ "$owner" == "$client_pid" ]]; then window=$candidate; break; fi
+                    owner=$(awk '\''$1 == "PPid:" {print $2}'\'' "/proc/$owner/status" 2>/dev/null || true)
+                done
+                [[ -z "$window" ]] || break
+            done
             [[ -z "$window" ]] || break
             sleep .25
         done
         test -n "$window"
-        sleep 1
+        sleep .25
         import -window "$window" "$2"
         test -s "$2"
         wait "$client_pid"
