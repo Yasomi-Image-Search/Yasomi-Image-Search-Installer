@@ -17,6 +17,23 @@ ARCHES = {'x86_64': (62, 'amd64'), 'aarch64': (183, 'arm64')}
 EXECUTABLES = {'rust': 'yasomi-desktop', 'flutter': 'yasomi_desktop'}
 
 
+def minimum_glibc(files):
+    versions = []
+    for path in files:
+        if not path.is_file():
+            continue
+        with path.open('rb') as stream:
+            if stream.read(4) != b'\x7fELF':
+                continue
+            stream.seek(0)
+            tail = b''
+            while chunk := stream.read(1024 * 1024):
+                data = tail + chunk
+                versions.extend((int(a), int(b)) for a, b in re.findall(rb'GLIBC_(\d{1,3})\.(\d{1,3})', data))
+                tail = data[-32:]
+    return '.'.join(map(str, max(versions))) if versions else None
+
+
 def checked_files(bundle: pathlib.Path, executable: str, architecture: str):
     if architecture not in ARCHES or not bundle.is_dir():
         raise ValueError('A native bundle and supported Linux architecture are required')
@@ -40,9 +57,8 @@ def prepare(bundle: pathlib.Path, output: pathlib.Path, edition: str, version: s
     if edition not in EXECUTABLES or not re.fullmatch(r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?', version):
         raise ValueError('Invalid edition or semantic package version')
     executable = EXECUTABLES[edition]
-    checked_files(bundle, executable, architecture)
-    versions = re.findall(rb'GLIBC_(\d+)\.(\d+)', (bundle / executable).read_bytes())
-    glibc = '.'.join(map(str, max((int(a), int(b)) for a, b in versions))) if versions else None
+    files = checked_files(bundle, executable, architecture)
+    glibc = minimum_glibc(files)
     if bundle.resolve() in output.resolve().parents:
         raise ValueError('Output must not be inside the source bundle')
     if output.exists():
@@ -110,6 +126,7 @@ Source0: rootfs.tar.gz
 BuildArch: {architecture}
 Requires: libXcursor.so.1()(64bit), libXi.so.6()(64bit), libXrandr.so.2()(64bit), libXinerama.so.1()(64bit), libxkbcommon-x11.so.0()(64bit)
 Requires: dejavu-sans-fonts
+{"Requires: libGLESv2.so.2()(64bit)" if edition == 'flutter' else ''}
 %description
 Yasomi image discovery. Original media licenses and attribution apply.
 %prep
@@ -138,12 +155,13 @@ tar -xzf %{{SOURCE0}} -C %{{buildroot}}
     shutil.copytree(root, appdir)
     (appdir / f'{app_id}.desktop').write_text(desktop, encoding='utf-8')
     (appdir / f'{app_id}.svg').write_text(icon, encoding='utf-8')
+    shutil.copyfile(raster / f'{app_id}.png', appdir / f'{app_id}.png')
     apprun = appdir / 'AppRun'
     apprun.write_text(f'#!/bin/sh\nexec "$(dirname "$0")/usr/bin/{command}" "$@"\n', encoding='utf-8', newline='\n')
     apprun.chmod(0o755)
     dependencies = ('libc6' + (f' (>= {glibc})' if glibc else '')) + ', libfontconfig1, fonts-dejavu-core, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libxcursor1, libxi6, libxrandr2, libxinerama1, libegl1, libgl1, libdbus-1-3'
     if edition == 'flutter':
-        dependencies += ', libgtk-3-0'
+        dependencies += ', libgtk-3-0, libgles2'
     control = f'Package: {command}\nVersion: {version}\nArchitecture: {ARCHES[architecture][1]}\nMaintainer: Yasomi Image Search contributors\nSection: graphics\nPriority: optional\nDepends: {dependencies}\nHomepage: https://github.com/Yasomi-Image-Search\nDescription: Native privacy-oriented image discovery ({edition})\n Original creator attribution and provider usage terms apply.\n'
     (output / 'debian-control').write_text(control, encoding='utf-8')
     (output / 'package-info.json').write_text(json.dumps({'client': edition, 'version': version, 'architecture': architecture, 'signed': False, 'minimum_glibc': glibc, 'rootfs_sha256': digest}, indent=2), encoding='utf-8')

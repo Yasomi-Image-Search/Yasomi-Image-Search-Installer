@@ -8,10 +8,10 @@ mkdir -p "$(dirname "$snapshot")"
 if [[ "$edition" == rust ]]; then
     timeout 60 xvfb-run -a env SLINT_BACKEND=winit-software "$executable" --smoke-test --snapshot "$snapshot"
 else
-    # Flutter's release bundle has no automatic-exit CLI. Require a mapped native
-    # window, capture its real framebuffer, and stop only the process we started.
+    # Require the client's real engine/first-frame smoke entry point as well as
+    # a mapped window and framebuffer; the command must exit successfully.
     xvfb-run -a bash -euo pipefail -c '
-        LIBGL_ALWAYS_SOFTWARE=1 "$1" &
+        LIBGL_ALWAYS_SOFTWARE=1 "$1" --yasomi-smoke-test &
         client_pid=$!
         trap '\''kill "$client_pid" 2>/dev/null || true'\'' EXIT
         window=""
@@ -25,6 +25,7 @@ else
         sleep 1
         import -window "$window" "$2"
         test -s "$2"
+        wait "$client_pid"
     ' bash "$executable" "$snapshot"
 fi
 test -s "$snapshot"

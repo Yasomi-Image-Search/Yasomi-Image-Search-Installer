@@ -39,7 +39,7 @@ rpm)
     cp "$input"/rpmbuild/RPMS/*/*.rpm "$output/"
     docker run --rm -e EDITION="$edition" -e GITHUB_ACTIONS=true \
       -v "$output:/output" -v "$repo/scripts:/checks:ro" fedora:45 bash -euc '
-        dnf install -y /output/*.rpm xorg-x11-server-Xvfb xorg-x11-xauth xdotool ImageMagick mesa-dri-drivers libwayland-client libwayland-cursor libwayland-egl mesa-libEGL mesa-libGL
+        dnf install -y /output/*.rpm xorg-x11-server-Xvfb xorg-x11-xauth xdotool ImageMagick mesa-dri-drivers libwayland-client libwayland-cursor libwayland-egl mesa-libEGL mesa-libGL "libGLESv2.so.2()(64bit)"
         # Candidates are deliberately unsigned: validate digests without making
         # a publisher-signature assertion under modern Fedora RPM policy.
         rpm --checksig --nosignature /output/*.rpm
@@ -81,7 +81,7 @@ appimage)
     docker run --rm -e EDITION="$edition" -e APPIMAGE_EXTRACT_AND_RUN=1 \
       -v "$output:/output" -v "$repo/scripts:/checks:ro" ubuntu:26.04 bash -euc '
         apt-get update -qq
-        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb xauth xdotool imagemagick libfontconfig1 fonts-dejavu-core libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libx11-6 libxcursor1 libxi6 libxrandr2 libxinerama1 libegl1 libgl1 libgl1-mesa-dri libdbus-1-3 libgtk-3-0
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb xauth xdotool imagemagick libfontconfig1 fonts-dejavu-core libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libx11-6 libxcursor1 libxi6 libxrandr2 libxinerama1 libegl1 libgles2 libgl1 libgl1-mesa-dri libdbus-1-3 libgtk-3-0
         image=$(find /output -maxdepth 1 -name "*.AppImage" -type f)
         bash /checks/actions_smoke_linux.sh "$EDITION" "$image" /output/qa/appimage.png
       '
@@ -100,29 +100,14 @@ flatpak)
     flatpak build-export "$output/flatpak-repo" "$output/flatpak-build"
     flatpak build-bundle "$output/flatpak-repo" "$output/$command-$version-x86_64-unsigned.flatpak" "$app_id"
     flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-    flatpak install --user --assumeyes --noninteractive --no-related flathub org.freedesktop.Platform//26.08
+    # The related GL extension supplies EGL/GLES implementations for Flutter.
+    flatpak install --user --assumeyes --noninteractive flathub org.freedesktop.Platform//26.08
     flatpak install --user --assumeyes --noninteractive --no-deps "$output/"*.flatpak
     if [[ "$edition" == rust ]]; then
       mkdir -p "$output/qa"
       xvfb-run -a dbus-run-session -- env SLINT_BACKEND=winit-software flatpak run --user --unshare=network --filesystem="$output/qa" "$app_id" --smoke-test --snapshot "$output/qa/flatpak.png"
     else
-      sudo apt-get install -y xdotool imagemagick
-      # A fresh Xvfb server contains only this installed app's windows. Capture
-      # the mapped native window, then stop only our just-installed Flatpak ID.
-      xvfb-run -a dbus-run-session -- bash -euo pipefail -c '
-        flatpak run --user --unshare=network "$1" &
-        trap '\''flatpak kill "$1" 2>/dev/null || true'\'' EXIT
-        window=""
-        for attempt in $(seq 1 120); do
-          window=$(xdotool search --onlyvisible --name "^(Yasomi|yasomi)" 2>/dev/null | head -1 || true)
-          [[ -z "$window" ]] || break
-          sleep .25
-        done
-        test -n "$window"
-        sleep 1
-        import -window "$window" "$2"
-        test -s "$2"
-      ' bash "$app_id" "$output/qa/flatpak.png"
+      timeout 60 xvfb-run -a dbus-run-session -- env LIBGL_ALWAYS_SOFTWARE=1 flatpak run --user --unshare=network "$app_id" --yasomi-smoke-test
     fi
     flatpak uninstall --user --assumeyes "$app_id"
     ;;
