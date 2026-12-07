@@ -160,6 +160,17 @@ jobs:
         with:
           name: unsigned-msix-${{ inputs.edition }}-${{ inputs.architecture }}
           path: candidate-msix/
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: package-evidence-${{ inputs.edition }}-${{ inputs.platform }}
+          path: |
+            candidate/actions-assets.json
+            candidate/source-provenance.json
+            candidate/candidate-files.spdx.json
+            candidate/signing-evidence.json
+            candidate-msix/msix-assets.json
+          if-no-files-found: warn
   linux-formats:
     if: inputs.platform == 'linux'
     needs: candidate
@@ -187,4 +198,13 @@ jobs:
         with:
           name: linux-${{ inputs.edition }}-${{ matrix.format }}-candidate-and-qa
           path: format-${{ matrix.format }}/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: evidence-${{ inputs.edition }}-${{ matrix.format }}
+          path: |
+            format-${{ matrix.format }}/actions-assets.json
+            format-${{ matrix.format }}/source-provenance.json
+            format-${{ matrix.format }}/tools/tool-provenance.json
           if-no-files-found: warn
