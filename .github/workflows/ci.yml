@@ -1,5 +1,8 @@
 name: Native installer checks
 on: [push, pull_request, workflow_dispatch]
+concurrency:
+  group: installer-ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -21,7 +24,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           bash -n scripts/actions_linux_packages.sh scripts/actions_smoke_linux.sh
-          python -m py_compile scripts/actions_appimage_tools.py scripts/actions_package_inventory.py scripts/actions_android_signatures.py scripts/actions_compare_results.py
+          python -m py_compile scripts/actions_appimage_tools.py scripts/actions_package_inventory.py scripts/actions_android_signatures.py scripts/actions_compare_results.py scripts/actions_client_sources.py
       - run: python scripts/scan_secrets.py
       - run: rustup component add clippy rustfmt
       - run: cargo fmt --all --check

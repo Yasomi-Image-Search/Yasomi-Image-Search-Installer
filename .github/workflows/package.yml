@@ -69,6 +69,26 @@ jobs:
           GH_TOKEN: ${{ secrets.YASOMI_ARTIFACT_READ_TOKEN || github.token }}
         run: |
           python scripts/collect.py "$CLIENT_EDITION" "$CLIENT_RUN" "$CLIENT_SHA" "$CLIENT_ARTIFACT" collected
+      - name: Prepare exact source for current dependency qualification
+        shell: bash
+        run: python scripts/actions_client_sources.py "$CLIENT_EDITION" collected
+      - name: Install pinned audit and dependency-SBOM tools on hosted runner
+        shell: bash
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo install cargo-cyclonedx --version 0.5.10 --locked
+      - name: Fresh audit of the actual client lockfile
+        shell: bash
+        run: cargo audit --file "$CLIENT_LOCK" --json > collected/client-audit.json
+      - name: Preserve source-specific native dependency SBOM and notices
+        shell: bash
+        run: |
+          target=x86_64-unknown-linux-gnu
+          if [ "$TARGET_PLATFORM" = windows ]; then target=x86_64-pc-windows-msvc; fi
+          if [ "$TARGET_PLATFORM" = android ]; then target=aarch64-linux-android; fi
+          python scripts/license_inventory.py collected/bundle/native-dependency-notices --manifest-path "$CLIENT_MANIFEST" --target "$target"
+          (cd "$CLIENT_RUST_SOURCE" && cargo cyclonedx --all --format json --target "$target" --spec-version 1.6 --override-filename client-native-dependencies)
+          cp "$CLIENT_RUST_SOURCE/client-native-dependencies.json" collected/bundle/
       - name: Build and verify Windows installer
         if: inputs.platform == 'windows'
         run: |
@@ -78,6 +98,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item target/release/yasomi-setup.exe "collected/bundle/yasomi-setup.exe"
           Copy-Item LICENSE "collected/bundle/INSTALLER-LICENSE"
+          Copy-Item assets/fonts/OFL.txt "collected/bundle/INSTALLER-FONT-OFL.txt"
       - name: Prepare Windows portable candidate
         if: inputs.platform == 'windows'
         shell: bash
@@ -139,6 +160,7 @@ jobs:
         run: |
           cp collected/origin.json candidate/source-provenance.json
           cp collected/corresponding-client-source.zip candidate/
+          cp collected/client-audit.json candidate/
           gh api "repos/$GITHUB_REPOSITORY/zipball/$GITHUB_SHA" > candidate/corresponding-installer-source.zip
       - name: Inventory actual package bytes
         run: python scripts/actions_package_inventory.py candidate
@@ -169,6 +191,9 @@ jobs:
             candidate/source-provenance.json
             candidate/candidate-files.spdx.json
             candidate/signing-evidence.json
+            candidate/client-audit.json
+            collected/client-audit.json
+            collected/origin.json
             candidate-msix/msix-assets.json
           if-no-files-found: warn
   linux-formats:
