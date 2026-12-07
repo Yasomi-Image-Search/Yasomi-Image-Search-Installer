@@ -1,0 +1,56 @@
+"""Validate hosted raw release measurements; never fabricate a speed ranking."""
+import json
+import os
+import pathlib
+import sys
+import tomllib
+
+if os.environ.get('GITHUB_ACTIONS') != 'true':
+    raise SystemExit('Release comparison runs only on GitHub Actions')
+
+
+def engine(lock):
+    data = tomllib.loads(pathlib.Path(lock).read_text(encoding='utf-8'))
+    matches = [p['source'].rsplit('#', 1)[-1] for p in data['package'] if p['name'] == 'yasomi-engine']
+    if len(matches) != 1 or len(matches[0]) != 40:
+        raise ValueError('Expected exactly one pinned shared engine revision')
+    return matches[0]
+
+
+native_engine = engine('rust-source/Cargo.lock')
+flutter_engine = engine('flutter-source/rust/Cargo.lock')
+if native_engine != flutter_engine:
+    raise ValueError('Compare clients with the same pinned engine revision')
+if '--check-engine' in sys.argv:
+    print(f'Both release inputs pin engine {native_engine}')
+    raise SystemExit(0)
+root = pathlib.Path('comparison')
+native = json.loads((root / 'rust.json').read_text(encoding='utf-8-sig'))
+flutter = json.loads((root / 'flutter.json').read_text(encoding='utf-8-sig'))
+native_origin = json.loads(pathlib.Path('rust-input/origin.json').read_text(encoding='utf-8'))
+flutter_origin = json.loads(pathlib.Path('flutter-input/origin.json').read_text(encoding='utf-8'))
+if native['source_commit'].strip() != native_origin['commit'] or flutter['source'].strip() != flutter_origin['commit']:
+    raise ValueError('Measurement wrapper source does not match the collected artifact')
+if native['application']['results'] != 20 or flutter['application']['results'] != 20:
+    raise ValueError('Both full workflows must receive the required 20 search results')
+for field in ('success', 'controller_workflow', 'favorite_persisted', 'collection_restored', 'cover_restored', 'history_persisted', 'private_history_excluded_from_backup'):
+    if flutter['application'].get(field) is not True:
+        raise ValueError(f'Flutter full workflow did not satisfy {field}')
+if 'Openverse moon' not in native['workload'] or 'Openverse moon' not in flutter['application']['workload']:
+    raise ValueError('Release measurements do not identify the common query workload')
+result = {
+    'schema': 1, 'engine_commit': native_engine,
+    'workload': 'Openverse moon, safe search, first page 20, thumbnail/viewer/favorite/collection/permitted download/backup restore/history',
+    'rust_source': native_origin, 'flutter_source': flutter_origin,
+    'measurements': {name: {key: value[key] for key in ('renderer', 'total_workload_ms', 'sampled_peak_working_set_bytes', 'sampled_cpu_ms', 'application')} for name, value in [('rust', native), ('flutter', flutter)]},
+    'caveats': [
+        'One sequential run of each release on the same hosted Windows VM, not a statistical benchmark.',
+        'Both processes use their production controllers and isolated QA storage; each process must finish its full workflow.',
+        'Public API/image/network latency can vary between runs.',
+        'Rust uses winit software; Flutter uses its default Windows renderer. Renderer configurations are stated, not equated.',
+        'Explicit screenshot/UI settle waits are included. Total workflow time is not pure computation or first-paint time.',
+        'CPU/working set are sampled every 20 ms. GPU memory and energy consumption are not measured.',
+        'No overall speed ranking is inferred from this single run.',
+    ],
+}
+(root / 'comparison.json').write_text(json.dumps(result, indent=2), encoding='utf-8')

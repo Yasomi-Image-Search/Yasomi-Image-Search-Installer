@@ -1,0 +1,71 @@
+name: Compare verified desktop releases on one runner
+on:
+  workflow_dispatch:
+    inputs:
+      rust_run:
+        description: Exact successful Rust client Actions run
+        required: true
+        type: string
+      rust_commit:
+        description: Full Rust source SHA from that run
+        required: true
+        type: string
+      flutter_run:
+        description: Exact successful Flutter desktop Actions run
+        required: true
+        type: string
+      flutter_commit:
+        description: Full Flutter source SHA from that run
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Collect exact passing release artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUST_RUN: ${{ inputs.rust_run }}
+          RUST_SHA: ${{ inputs.rust_commit }}
+          FLUTTER_RUN: ${{ inputs.flutter_run }}
+          FLUTTER_SHA: ${{ inputs.flutter_commit }}
+        run: |
+          python scripts/collect.py rust "$RUST_RUN" "$RUST_SHA" native-desktop-Windows rust-input
+          python scripts/collect.py flutter "$FLUTTER_RUN" "$FLUTTER_SHA" desktop-flutter-Windows-unsigned-intermediate flutter-input
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: Yasomi-Image-Search/Yasomi-Image-Search-Desktop-Rust
+          ref: ${{ inputs.rust_commit }}
+          path: rust-source
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: Yasomi-Image-Search/Yasomi-Image-Search-Desktop-Dart
+          ref: ${{ inputs.flutter_commit }}
+          path: flutter-source
+          persist-credentials: false
+      - name: Require identical pinned engine revisions
+        run: python scripts/actions_compare_results.py --check-engine
+      - name: Measure Rust release full controller workflow
+        working-directory: rust-source
+        run: ./tools/benchmark.ps1 -Executable (Resolve-Path ../rust-input/bundle/yasomi-desktop.exe).Path -Output ../comparison/rust.json
+      - name: Measure Flutter release full controller workflow on the same VM
+        working-directory: flutter-source
+        run: ./tools/benchmark.ps1 -Executable (Resolve-Path ../flutter-input/bundle/yasomi_desktop.exe).Path -Output ../comparison/flutter.json
+      - name: Validate workflow outcomes and record comparison caveats
+        run: python scripts/actions_compare_results.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: same-runner-desktop-release-comparison
+          path: |
+            comparison/
+            rust-input/origin.json
+            flutter-input/origin.json
+          if-no-files-found: warn
