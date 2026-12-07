@@ -17,12 +17,19 @@ try {
     if (!$helper) { throw 'Owned temporary uninstaller window was not found' }
     $temporaryExecutable=$helper.Path
     for ($click=0; $click -lt 2; $click++) {
-        $helper.Refresh()
-        $root=[System.Windows.Automation.AutomationElement]::FromHandle($helper.MainWindowHandle)
-        if ($root.Current.ProcessId -ne $helper.Id) { throw 'UIA root belongs to another process' }
         $name=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,'Uninstall files')
         $kind=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
-        $button=$root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.AndCondition]::new($name,$kind))
+        $deadline=[DateTime]::UtcNow.AddSeconds(15)
+        $button=$null
+        do {
+            $helper.Refresh()
+            if ($helper.HasExited) { throw 'Owned temporary uninstaller exited before its accessible button was ready' }
+            $root=[System.Windows.Automation.AutomationElement]::FromHandle($helper.MainWindowHandle)
+            if ($root.Current.ProcessId -ne $helper.Id) { throw 'UIA root belongs to another process' }
+            $button=$root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.AndCondition]::new($name,$kind))
+            if ($button -and $button.Current.IsEnabled) { break }
+            Start-Sleep -Milliseconds 100
+        } while ([DateTime]::UtcNow -lt $deadline)
         if (!$button -or !$button.Current.IsEnabled) { throw 'Enabled native uninstall button was not exposed to UIA' }
         ([System.Windows.Automation.InvokePattern]$button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)).Invoke()
         Start-Sleep -Milliseconds 500
