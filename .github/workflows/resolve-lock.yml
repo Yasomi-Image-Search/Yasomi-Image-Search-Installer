@@ -1,6 +1,11 @@
 name: Prepare dependency lock on hosted runner
 on:
   workflow_dispatch:
+    inputs:
+      refresh_pin_project_lite:
+        description: Apply the reviewed pin-project-lite 0.2.19 soundness patch
+        type: boolean
+        default: false
   push:
     branches: [actions-package-qa]
     paths: [Cargo.toml, tests/hosted_windows.rs, .github/workflows/resolve-lock.yml]
@@ -11,6 +16,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Apply the reviewed narrow soundness lock update
+        if: inputs.refresh_pin_project_lite
+        run: cargo update -p pin-project-lite --precise 0.2.19
       - name: Resolve optional native accessibility dependencies without compilation
         run: cargo metadata --format-version 1 > /dev/null
       - name: Format newly authored Rust on the hosted runner
