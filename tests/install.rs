@@ -20,6 +20,33 @@ fn package(root: &Path, content: &[u8]) -> Manifest {
     }
 }
 #[test]
+fn both_editions_install_and_uninstall_preserve_shared_preferences() {
+    let tmp = tempfile::tempdir().unwrap();
+    let payload = tmp.path().join("payload");
+    let target = tmp.path().join("both editions");
+    let mut manifest = package(&payload, b"rust client fixture");
+    fs::create_dir_all(payload.join("flutter")).unwrap();
+    fs::write(payload.join("flutter/yasomi.exe"), b"flutter client fixture").unwrap();
+    let (sha256, bytes) = hash_file(&payload.join("flutter/yasomi.exe")).unwrap();
+    manifest.files.push(FileEntry {
+        path: "flutter/yasomi.exe".into(),
+        edition: "flutter".into(),
+        sha256,
+        bytes,
+        executable: true,
+    });
+    install(&manifest, &payload, &target, &["rust", "flutter"], |_, _| {}).unwrap();
+    assert_eq!(installed(&target).unwrap().unwrap().files.len(), 2);
+    assert_eq!(fs::read(target.join("rust/yasomi.exe")).unwrap(), b"rust client fixture");
+    assert_eq!(fs::read(target.join("flutter/yasomi.exe")).unwrap(), b"flutter client fixture");
+    fs::write(target.join("shared-preferences.json"), b"preserved").unwrap();
+    uninstall(&target).unwrap();
+    assert!(!target.join("rust/yasomi.exe").exists());
+    assert!(!target.join("flutter/yasomi.exe").exists());
+    assert_eq!(fs::read(target.join("shared-preferences.json")).unwrap(), b"preserved");
+}
+
+#[test]
 fn rejects_traversal_and_windows_special_paths() {
     for path in [
         "../escape",
