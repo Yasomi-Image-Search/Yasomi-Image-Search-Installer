@@ -1,0 +1,58 @@
+name: Review exact desktop source license notices
+on:
+  push:
+    branches: [actions-package-qa]
+    paths: [.github/workflows/license-review.yml]
+  workflow_dispatch:
+    inputs:
+      rust_commit:
+        description: Exact Rust desktop source SHA
+        default: 40226c85915448ee24e669e32750251e824f870c
+        type: string
+      flutter_commit:
+        description: Exact Flutter desktop source SHA
+        default: fc54636620d383dfebdcfbb9171ddb50796c95a3
+        type: string
+permissions:
+  contents: read
+jobs:
+  notices:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [rust, flutter]
+    env:
+      EDITION: ${{ matrix.edition }}
+      RUST_SHA: ${{ inputs.rust_commit || '40226c85915448ee24e669e32750251e824f870c' }}
+      FLUTTER_SHA: ${{ inputs.flutter_commit || 'fc54636620d383dfebdcfbb9171ddb50796c95a3' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Resolve notices from exact corresponding source without building applications
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$EDITION" = rust ]; then repo=Yasomi-Image-Search-Desktop-Rust; sha="$RUST_SHA"; else repo=Yasomi-Image-Search-Desktop-Dart; sha="$FLUTTER_SHA"; fi
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          mkdir -p collected/bundle
+          gh api "repos/Yasomi-Image-Search/$repo/zipball/$sha" > collected/corresponding-client-source.zip
+          python scripts/actions_client_sources.py "$EDITION" collected
+          printf '%s\n' "$repo@$sha" > collected/bundle/source-provenance.txt
+      - name: Preserve target-specific full texts and identify missing records
+        run: |
+          python scripts/license_inventory.py review/windows --manifest-path "$CLIENT_MANIFEST" --target x86_64-pc-windows-msvc
+          python scripts/license_inventory.py review/linux --manifest-path "$CLIENT_MANIFEST" --target x86_64-unknown-linux-gnu
+          cp -a collected/bundle review/project-notices
+          python - <<'PY'
+          import json, pathlib
+          for target in ('windows', 'linux'):
+              records = json.loads(pathlib.Path(f'review/{target}/inventory.json').read_text())
+              missing = [record for record in records if record['manual_review_required']]
+              print(target, json.dumps(missing, indent=2))
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: exact-client-license-review-${{ matrix.edition }}
+          path: review/
+          if-no-files-found: warn
