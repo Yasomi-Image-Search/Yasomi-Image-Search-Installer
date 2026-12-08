@@ -30,6 +30,9 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      - name: Actual non-administrator signed installer lifecycle
+        if: runner.os == 'Windows'
+        run: cargo test --locked --test hosted_windows standard_user_fixture_lifecycle -- --ignored --exact --nocapture
       - run: cargo build --locked --release
       - name: Software renderer smoke test
         if: runner.os == 'Linux'
