@@ -63,7 +63,7 @@ pub struct Manifest {
     pub architecture: String,
     pub files: Vec<FileEntry>,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Receipt {
     pub application: String,
@@ -275,7 +275,7 @@ pub fn install(
             "Package does not match this operating system and architecture",
         ));
     }
-    installed(target)?;
+    let previous = installed(target)?;
     let source = fs::canonicalize(source)?;
     let target_name = target
         .file_name()
@@ -364,7 +364,18 @@ pub fn install(
         let _ = fs::remove_dir_all(&stage);
         return Err(error);
     }
-    let upgrading = target.exists();
+    let unchanged = installed(&target).and_then(|current| {
+        if current == previous {
+            Ok(())
+        } else {
+            Err(invalid("Installation changed during staging; retry"))
+        }
+    });
+    if let Err(error) = unchanged {
+        let _ = fs::remove_dir_all(&stage);
+        return Err(error);
+    }
+    let upgrading = previous.is_some();
     if upgrading {
         fs::rename(&target, &backup)?;
     }

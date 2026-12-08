@@ -8,7 +8,7 @@ on:
         default: false
   push:
     branches: [actions-package-qa]
-    paths: [Cargo.toml, tests/hosted_windows.rs, .github/workflows/resolve-lock.yml]
+    paths: [Cargo.toml, src/lib.rs, tests/install.rs, tests/hosted_windows.rs, .github/workflows/resolve-lock.yml]
 permissions:
   contents: read
 jobs:
@@ -31,3 +31,9 @@ jobs:
         with:
           name: installer-formatted-hosted-test
           path: tests/hosted_windows.rs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: installer-formatted-install-core
+          path: |
+            src/lib.rs
+            tests/install.rs

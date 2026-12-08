@@ -47,6 +47,40 @@ fn both_editions_install_and_uninstall_preserve_shared_preferences() {
 }
 
 #[test]
+fn refuses_a_new_unowned_target_created_during_staging() {
+    let tmp = tempfile::tempdir().unwrap();
+    let payload = tmp.path().join("payload");
+    let target = tmp.path().join("installed");
+    let manifest = package(&payload, b"binary fixture");
+    let result = install(&manifest, &payload, &target, &["rust"], |_, _| {
+        fs::create_dir(&target).unwrap();
+        fs::write(target.join("user.json"), b"keep").unwrap();
+    });
+    assert!(result.is_err());
+    assert_eq!(fs::read(target.join("user.json")).unwrap(), b"keep");
+    assert!(!target.join("rust/yasomi.exe").exists());
+    assert!(!tmp.path().join(".installed-backup").exists());
+    assert!(!tmp.path().join(".installed-stage").exists());
+}
+
+#[test]
+fn refuses_to_reactivate_an_installation_removed_during_staging() {
+    let tmp = tempfile::tempdir().unwrap();
+    let payload = tmp.path().join("payload");
+    let target = tmp.path().join("installed");
+    let mut manifest = package(&payload, b"binary fixture");
+    install(&manifest, &payload, &target, &["rust"], |_, _| {}).unwrap();
+    manifest.version = "0.2.0".into();
+    let result = install(&manifest, &payload, &target, &["rust"], |_, _| {
+        uninstall(&target).unwrap();
+    });
+    assert!(result.is_err());
+    assert!(!target.exists());
+    assert!(!tmp.path().join(".installed-backup").exists());
+    assert!(!tmp.path().join(".installed-stage").exists());
+}
+
+#[test]
 fn rejects_traversal_and_windows_special_paths() {
     for path in [
         "../escape",
