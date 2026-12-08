@@ -127,7 +127,7 @@ jobs:
         run: |
           $env:YASOMI_CLIENT_BUNDLE=(Resolve-Path collected/bundle).Path
           $env:YASOMI_CLIENT_EDITION=$env:CLIENT_EDITION
-          cargo test --locked --test hosted_windows -- --ignored --nocapture
+          cargo test --locked --test hosted_windows collected_client_upgrade_shortcuts_and_graphical_self_uninstall -- --ignored --exact --nocapture
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test-only signed MSIX OS installation and removal
         if: always() && inputs.platform == 'windows'

@@ -25,6 +25,17 @@ if '--check-engine' in sys.argv:
     print(f'Both release inputs pin engine {native_engine}')
     raise SystemExit(0)
 root = pathlib.Path('comparison')
+root.mkdir(exist_ok=True)
+attempts = {
+    'actions_run': os.environ['GITHUB_RUN_ID'],
+    'actions_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+    'rust_outcome': os.environ['RUST_OUTCOME'],
+    'flutter_outcome': os.environ['FLUTTER_OUTCOME'],
+    'automatic_retries': 0,
+}
+(root / 'attempts.json').write_text(json.dumps(attempts, indent=2), encoding='utf-8')
+if any(attempts[f'{edition}_outcome'] != 'success' for edition in ('rust', 'flutter')):
+    raise ValueError('Both original workflow attempts must succeed; failed attempts remain recorded')
 native = json.loads((root / 'rust.json').read_text(encoding='utf-8-sig'))
 flutter = json.loads((root / 'flutter.json').read_text(encoding='utf-8-sig'))
 native_origin = json.loads(pathlib.Path('rust-input/origin.json').read_text(encoding='utf-8'))
@@ -49,6 +60,8 @@ result = {
         'Public API/image/network latency can vary between runs.',
         'Rust uses winit software; Flutter uses its default Windows renderer. Renderer configurations are stated, not equated.',
         'Explicit screenshot/UI settle waits are included. Total workflow time is not pure computation or first-paint time.',
+        'Flutter includes three 350 ms screenshot settle waits; its elapsed total is not adjusted to imply equivalent capture overhead.',
+        'OS window-handle readiness may be unavailable for hidden Flutter startup. It is not a first-visible-frame measurement.',
         'CPU/working set are sampled every 20 ms. GPU memory and energy consumption are not measured.',
         'No overall speed ranking is inferred from this single run.',
     ],

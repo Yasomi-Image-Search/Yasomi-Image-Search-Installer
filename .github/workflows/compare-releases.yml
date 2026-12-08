@@ -53,12 +53,19 @@ jobs:
       - name: Require identical pinned engine revisions
         run: python scripts/actions_compare_results.py --check-engine
       - name: Measure Rust release full controller workflow
+        id: rust
+        continue-on-error: true
         working-directory: rust-source
         run: ./tools/benchmark.ps1 -Executable (Resolve-Path ../rust-input/bundle/yasomi-desktop.exe).Path -Output ../comparison/rust.json
       - name: Measure Flutter release full controller workflow on the same VM
+        id: flutter
+        continue-on-error: true
         working-directory: flutter-source
         run: ./tools/benchmark.ps1 -Executable (Resolve-Path ../flutter-input/bundle/yasomi_desktop.exe).Path -Output ../comparison/flutter.json
       - name: Validate workflow outcomes and record comparison caveats
+        env:
+          RUST_OUTCOME: ${{ steps.rust.outcome }}
+          FLUTTER_OUTCOME: ${{ steps.flutter.outcome }}
         run: python scripts/actions_compare_results.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()

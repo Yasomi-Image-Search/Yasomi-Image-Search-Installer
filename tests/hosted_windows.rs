@@ -204,7 +204,9 @@ fn standard_user_fixture_lifecycle() {
     fs::write(package.join("manifest.sig"), key.sign(&bytes).to_bytes()).unwrap();
     run(Command::new("powershell.exe")
         .args(["-NoProfile", "-File"])
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/actions_windows_standard_user.ps1"))
+        .arg(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/actions_windows_standard_user.ps1"),
+        )
         .arg("-TestExecutable")
         .arg(std::env::current_exe().unwrap())
         .arg("-Package")
