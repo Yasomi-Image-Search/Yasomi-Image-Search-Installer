@@ -78,6 +78,15 @@ fn collected_client_upgrade_shortcuts_and_graphical_self_uninstall() {
             .arg(target.join(&edition).join(executable)));
         fs::write(target.join("qa-preferences.json"), b"preserved").unwrap();
     }
+    run(Command::new("powershell.exe")
+        .args(["-NoProfile", "-File"])
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/actions_windows_standard_user.ps1"))
+        .arg("-TestExecutable")
+        .arg(std::env::current_exe().unwrap())
+        .arg("-Package")
+        .arg(&package)
+        .arg("-Edition")
+        .arg(&edition));
     let executable = target.join(&edition).join(executable);
     let before = hash_file(&executable).unwrap();
     fs::write(payload.join(executable.file_name().unwrap()), b"tampered").unwrap();
@@ -116,4 +125,36 @@ fn collected_client_upgrade_shortcuts_and_graphical_self_uninstall() {
     // Both operations are idempotent and must find no remaining owned state.
     platform::remove_shortcuts(&target).unwrap();
     platform::unregister_uninstall(&target).unwrap();
+}
+
+#[test]
+#[ignore = "invoked only by the hosted ephemeral standard-user helper"]
+fn standard_user_child_lifecycle() {
+    if std::env::var("YASOMI_STANDARD_USER_CHILD").as_deref() != Ok("1") {
+        return;
+    }
+    assert_eq!(std::env::var("GITHUB_ACTIONS").unwrap(), "true");
+    let package = std::path::PathBuf::from(std::env::var_os("YASOMI_STANDARD_PACKAGE").unwrap());
+    let edition = std::env::var("YASOMI_CLIENT_EDITION").unwrap();
+    assert!(edition == "rust" || edition == "flutter");
+    let key = SigningKey::from_bytes(&[37; 32]);
+    let manifest = yasomi_installer::verified_manifest(
+        &package.join("manifest.json"),
+        &package.join("manifest.sig"),
+        &hex::encode(key.verifying_key().as_bytes()),
+    ).unwrap();
+    let temporary = tempfile::tempdir().unwrap();
+    let target = temporary.path().join("standard user install");
+    yasomi_installer::install(&manifest, &package.join("payload"), &target, &[edition.as_str()], |_, _| {}).unwrap();
+    let executable = if edition == "rust" { "yasomi-desktop.exe" } else { "yasomi_desktop.exe" };
+    let shortcut_name = "Yasomi Standard User QA";
+    platform::shortcuts(&target, &format!("{edition}/{executable}"), shortcut_name, true, true).unwrap();
+    platform::register_uninstall(&target, &format!("{edition}/yasomi-setup.exe")).unwrap();
+    assert!(target.join(&edition).join(executable).is_file());
+    fs::write(target.join("preferences.json"), b"standard user preserved").unwrap();
+    yasomi_installer::uninstall(&target).unwrap();
+    platform::remove_shortcuts(&target).unwrap();
+    platform::unregister_uninstall(&target).unwrap();
+    assert!(!target.join(&edition).join(executable).exists());
+    assert_eq!(fs::read(target.join("preferences.json")).unwrap(), b"standard user preserved");
 }
