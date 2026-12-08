@@ -5,6 +5,7 @@ import re
 import shutil
 import stat
 import sys
+import tomllib
 import zipfile
 
 if os.environ.get('GITHUB_ACTIONS') != 'true':
@@ -32,6 +33,13 @@ manifest = source / ('Cargo.toml' if edition == 'rust' else 'rust/Cargo.toml')
 lock = manifest.with_name('Cargo.lock')
 if not manifest.is_file() or not lock.is_file() or not (source / 'LICENSE').is_file():
     raise ValueError('Exact client manifest, lock and license are required')
+minimums = {'serde_json': (1, 0, 157), 'pin-project-lite': (0, 2, 19)}
+for package in tomllib.loads(lock.read_text(encoding='utf-8'))['package']:
+    if package['name'] not in minimums:
+        continue
+    version = package['version']
+    if not re.fullmatch(r'\d+\.\d+\.\d+', version) or tuple(map(int, version.split('.'))) < minimums[package['name']]:
+        raise ValueError(f"Client lock needs the reviewed security/soundness minimum for {package['name']}")
 shutil.copyfile(source / 'LICENSE', root / 'bundle/CLIENT-LICENSE')
 with pathlib.Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as environment:
     environment.write(f'CLIENT_MANIFEST={manifest}\nCLIENT_LOCK={lock}\nCLIENT_RUST_SOURCE={manifest.parent}\n')
