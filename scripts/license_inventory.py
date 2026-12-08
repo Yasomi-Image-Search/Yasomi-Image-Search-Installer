@@ -4,10 +4,13 @@ Preserves packaged notices; missing notices require manual distribution review.
 Does not invent license terms or replace corresponding-source obligations.
 """
 import argparse
+import hashlib
 import json
 import pathlib
 import shutil
 import subprocess
+
+SUPPLEMENT_ROOT = pathlib.Path(__file__).resolve().parents[1] / 'assets/dependency-notices'
 
 
 def collect(output: pathlib.Path, manifest_path=None, target=None):
@@ -21,6 +24,8 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
     metadata = json.loads(subprocess.check_output(command, text=True, encoding='utf-8'))
     resolved = {node['id'] for node in metadata.get('resolve', {}).get('nodes', [])} if target else None
     output.mkdir(parents=True)
+    supplement_manifest = SUPPLEMENT_ROOT / 'manifest.json'
+    supplements = json.loads(supplement_manifest.read_text(encoding='utf-8-sig'))['packages'] if supplement_manifest.exists() else []
     inventory = []
     for package in metadata['packages']:
         if resolved is not None and package['id'] not in resolved:
@@ -37,8 +42,12 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
                 files.add(path)
             elif path.is_dir() and not path.is_symlink() and name == 'LICENSES':
                 files.update(p for p in path.rglob('*') if p.is_file() and not p.is_symlink())
+        primary_files = set(files)
+        # Embedded SDKs can have independent notices in addition to the crate's license.
+        files.update(p for p in source.rglob('*') if p.is_file() and not p.is_symlink() and p.name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING', 'NOTICE', 'COPYRIGHT')))
         destination = output / f'{package["name"]}-{package["version"]}'
         copied = []
+        primary_notice = False
         for path in sorted(files):
             if not path.resolve().is_relative_to(source.resolve()):
                 continue
@@ -47,19 +56,49 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
             copied.append(relative.as_posix())
-        inventory.append({'name': package['name'], 'version': package['version'],
+            primary_notice |= path in primary_files
+        record = {'name': package['name'], 'version': package['version'],
                           'license': package.get('license'), 'source': package.get('source'),
                           'repository': package.get('repository'),
-                          'notices': copied, 'manual_review_required': not copied})
+                          'notices': copied}
         vcs = source / '.cargo_vcs_info.json'
         if vcs.is_file() and not vcs.is_symlink():
             try:
                 information = json.loads(vcs.read_text(encoding='utf-8'))
-                inventory[-1]['packaged_vcs'] = information
+                if not isinstance(information, dict) or not isinstance(information.get('git'), dict):
+                    raise ValueError('Invalid packaged VCS object')
+                record['packaged_vcs'] = information
             except (ValueError, UnicodeError):
-                inventory[-1]['provenance_error'] = 'Invalid packaged VCS metadata'
+                record['provenance_error'] = 'Invalid packaged VCS metadata'
+        for supplement in supplements:
+            if package.get('source') != 'registry+https://github.com/rust-lang/crates.io-index':
+                continue
+            if any(package.get(key) != supplement[key] for key in ('name', 'version', 'repository')):
+                continue
+            if record.get('packaged_vcs', {}).get('git', {}).get('sha1') != supplement['vcs_revision']:
+                continue
+            for notice in supplement['notices']:
+                path = SUPPLEMENT_ROOT / notice['file']
+                if path.is_symlink() or not path.resolve().is_relative_to(SUPPLEMENT_ROOT.resolve()):
+                    raise ValueError('Reviewed notice must stay inside the supplement directory')
+                if hashlib.sha256(path.read_bytes()).hexdigest() != notice['sha256']:
+                    raise ValueError('Reviewed upstream notice checksum mismatch')
+                relative = pathlib.Path('reviewed-upstream') / path.name
+                target = destination / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, target)
+                copied.append(relative.as_posix())
+                record.setdefault('supplemental_notice_sources', []).append(dict(notice, vcs_revision=supplement['vcs_revision']))
+                primary_notice = True
+        record['manual_review_required'] = not primary_notice
+        inventory.append(record)
     (output / 'inventory.json').write_text(json.dumps(inventory, indent=2), encoding='utf-8')
-    print(f'Collected notices for {sum(bool(p["notices"]) for p in inventory)}/{len(inventory)} packages; review inventory.json before distribution')
+    (output / 'README.txt').write_text(
+        "Scope: Cargo's resolved target build/test/runtime dependency graph; this is not an assertion that every package is linked into the shipped runtime.\n"
+        "Original crate and embedded SDK notices are preserved. Reviewed upstream supplements require an exact registry name/version/repository/VCS match and file checksum.\n"
+        "Missing crate-level records remain explicitly marked in inventory.json. Normal/build release dependency trees accompany hosted review evidence.\n",
+        encoding='utf-8')
+    print(f'Collected notices for {sum(bool(p["notices"]) for p in inventory)}/{len(inventory)} packages; {sum(p["manual_review_required"] for p in inventory)} crate-level records require review; see inventory.json before distribution')
 
 
 if __name__ == '__main__':

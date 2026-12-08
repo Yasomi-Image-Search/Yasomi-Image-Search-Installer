@@ -1,0 +1,401 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "name": "accesskit",
+      "notices": [
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE.chromium",
+          "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+        }
+      ],
+      "repository": "https://github.com/AccessKit/accesskit",
+      "vcs_revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "version": "0.25.2"
+    },
+    {
+      "name": "accesskit_atspi_common",
+      "notices": [
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE.chromium",
+          "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+        }
+      ],
+      "repository": "https://github.com/AccessKit/accesskit",
+      "vcs_revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "version": "0.21.1"
+    },
+    {
+      "name": "accesskit_consumer",
+      "notices": [
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE.chromium",
+          "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+        }
+      ],
+      "repository": "https://github.com/AccessKit/accesskit",
+      "vcs_revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "version": "0.39.2"
+    },
+    {
+      "name": "accesskit_unix",
+      "notices": [
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE.chromium",
+          "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+        }
+      ],
+      "repository": "https://github.com/AccessKit/accesskit",
+      "vcs_revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "version": "0.24.1"
+    },
+    {
+      "name": "accesskit_windows",
+      "notices": [
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE.chromium",
+          "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+        }
+      ],
+      "repository": "https://github.com/AccessKit/accesskit",
+      "vcs_revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "version": "0.35.2"
+    },
+    {
+      "name": "accesskit_winit",
+      "notices": [
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+        },
+        {
+          "file": "AccessKit-accesskit-f3026222559c-LICENSE.chromium",
+          "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+          "source_url": "https://github.com/AccessKit/accesskit/blob/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+        }
+      ],
+      "repository": "https://github.com/AccessKit/accesskit",
+      "vcs_revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "version": "0.34.2"
+    },
+    {
+      "name": "clipboard-win",
+      "notices": [
+        {
+          "file": "DoumanAsh-clipboard-win-ed27008ae5d1-LICENSE",
+          "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+          "source_url": "https://github.com/DoumanAsh/clipboard-win/blob/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/DoumanAsh/clipboard-win",
+      "vcs_revision": "ed27008ae5d1f10cfbb266de039f0fb35fd05a56",
+      "version": "5.4.3"
+    },
+    {
+      "name": "gbm-sys",
+      "notices": [
+        {
+          "file": "Drakulix-gbm.rs-2b4047f8e5ab-LICENSE",
+          "sha256": "56ab09c42eb251646c1c00ba32f5db0e51e297cd379eccc5a1cb7808f2de4ce7",
+          "source_url": "https://github.com/Drakulix/gbm.rs/blob/2b4047f8e5ab4d050d4ed88f5ee2515069478fac/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/Drakulix/gbm.rs/tree/master/gbm-sys",
+      "vcs_revision": "2b4047f8e5ab4d050d4ed88f5ee2515069478fac",
+      "version": "0.4.0"
+    },
+    {
+      "name": "gl_generator",
+      "notices": [
+        {
+          "file": "brendanzab-gl-rs-ea503e8d5fb6-LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source_url": "https://github.com/brendanzab/gl-rs/blob/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/brendanzab/gl-rs/",
+      "vcs_revision": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "version": "0.14.0"
+    },
+    {
+      "name": "khronos_api",
+      "notices": [
+        {
+          "file": "brendanzab-gl-rs-f150967b1c44-LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source_url": "https://github.com/brendanzab/gl-rs/blob/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/brendanzab/gl-rs/",
+      "vcs_revision": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "version": "3.1.0"
+    },
+    {
+      "name": "lyon_algorithms",
+      "notices": [
+        {
+          "file": "nical-lyon-db98d26a1a90-LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+          "source_url": "https://github.com/nical/lyon/blob/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE"
+        },
+        {
+          "file": "nical-lyon-db98d26a1a90-LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+          "source_url": "https://github.com/nical/lyon/blob/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
+        }
+      ],
+      "repository": "https://github.com/nical/lyon",
+      "vcs_revision": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "version": "1.0.22"
+    },
+    {
+      "name": "lyon_extra",
+      "notices": [
+        {
+          "file": "nical-lyon-56219c95c658-LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+          "source_url": "https://github.com/nical/lyon/blob/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE"
+        },
+        {
+          "file": "nical-lyon-56219c95c658-LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+          "source_url": "https://github.com/nical/lyon/blob/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
+        }
+      ],
+      "repository": "https://github.com/nical/lyon",
+      "vcs_revision": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "version": "1.1.0"
+    },
+    {
+      "name": "lyon_geom",
+      "notices": [
+        {
+          "file": "nical-lyon-db98d26a1a90-LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+          "source_url": "https://github.com/nical/lyon/blob/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE"
+        },
+        {
+          "file": "nical-lyon-db98d26a1a90-LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+          "source_url": "https://github.com/nical/lyon/blob/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT"
+        }
+      ],
+      "repository": "https://github.com/nical/lyon",
+      "vcs_revision": "db98d26a1a90076a7a894262dcb51117eef643c8",
+      "version": "1.0.20"
+    },
+    {
+      "name": "lyon_path",
+      "notices": [
+        {
+          "file": "nical-lyon-56219c95c658-LICENSE-APACHE",
+          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06",
+          "source_url": "https://github.com/nical/lyon/blob/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE"
+        },
+        {
+          "file": "nical-lyon-56219c95c658-LICENSE-MIT",
+          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e",
+          "source_url": "https://github.com/nical/lyon/blob/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT"
+        }
+      ],
+      "repository": "https://github.com/nical/lyon",
+      "vcs_revision": "56219c95c658d4f39de7b190d98e57d5773ba241",
+      "version": "1.0.19"
+    },
+    {
+      "name": "profiling",
+      "notices": [
+        {
+          "file": "aclysma-profiling-8271551172eb-LICENSE-APACHE",
+          "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551",
+          "source_url": "https://github.com/aclysma/profiling/blob/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE"
+        },
+        {
+          "file": "aclysma-profiling-8271551172eb-LICENSE-MIT",
+          "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333",
+          "source_url": "https://github.com/aclysma/profiling/blob/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT"
+        }
+      ],
+      "repository": "https://github.com/aclysma/profiling",
+      "vcs_revision": "8271551172eb6fa4cba47369aedd93790c623df9",
+      "version": "1.0.18"
+    },
+    {
+      "name": "rspolib",
+      "notices": [
+        {
+          "file": "mondeja-rspolib-8170d99ebad2-LICENSE",
+          "sha256": "4fe9b5fce8fd028261959d039d19ef66182be088ab48ffa97dbeaef7b35e39c3",
+          "source_url": "https://github.com/mondeja/rspolib/blob/8170d99ebad29d894712ccb3dc6d0be2198d3055/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/mondeja/rspolib",
+      "vcs_revision": "8170d99ebad29d894712ccb3dc6d0be2198d3055",
+      "version": "0.1.2"
+    },
+    {
+      "name": "skia-bindings",
+      "notices": [
+        {
+          "file": "rust-skia-rust-skia-30669978c3f3-LICENSE",
+          "sha256": "4b33ed5b329a3a79eb1243fd91373c68b0ae0b9df7503bfc50d0c5253adf1b9a",
+          "source_url": "https://github.com/rust-skia/rust-skia/blob/30669978c3f39a73e8a7ac74eead8d414eb1891d/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/rust-skia/rust-skia",
+      "vcs_revision": "30669978c3f39a73e8a7ac74eead8d414eb1891d",
+      "version": "0.157.0"
+    },
+    {
+      "name": "skia-safe",
+      "notices": [
+        {
+          "file": "rust-skia-rust-skia-30669978c3f3-LICENSE",
+          "sha256": "4b33ed5b329a3a79eb1243fd91373c68b0ae0b9df7503bfc50d0c5253adf1b9a",
+          "source_url": "https://github.com/rust-skia/rust-skia/blob/30669978c3f39a73e8a7ac74eead8d414eb1891d/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/rust-skia/rust-skia",
+      "vcs_revision": "30669978c3f39a73e8a7ac74eead8d414eb1891d",
+      "version": "0.157.0"
+    },
+    {
+      "name": "spirv",
+      "notices": [
+        {
+          "file": "gfx-rs-rspirv-8afc3d0ac8e1-LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "source_url": "https://github.com/gfx-rs/rspirv/blob/8afc3d0ac8e158128cd1410bb2e4b4c26ab11bb4/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/gfx-rs/rspirv",
+      "vcs_revision": "8afc3d0ac8e158128cd1410bb2e4b4c26ab11bb4",
+      "version": "0.4.0+sdk-1.4.341.0"
+    },
+    {
+      "name": "taffy",
+      "notices": [
+        {
+          "file": "DioxusLabs-taffy-0064bd54cbe3-LICENSE",
+          "sha256": "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a",
+          "source_url": "https://github.com/DioxusLabs/taffy/blob/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/DioxusLabs/taffy",
+      "vcs_revision": "0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a",
+      "version": "0.15.1"
+    },
+    {
+      "name": "dart-sys",
+      "notices": [
+        {
+          "file": "dart-sys-4.1.5-LICENSE-MIT.md",
+          "source_url": "https://github.com/dart-sys/dart-sys/blob/c9329430a5a8e3828cf59600babe7896326c7c44/LICENSE-MIT.md",
+          "sha256": "a6b742d988bc83c6182193ca4e5abf2dbb67e929817fc94f5ed6e9f49b803f29"
+        },
+        {
+          "file": "dart-sys-4.1.5-LICENSE-APACHE-2.0.md",
+          "source_url": "https://github.com/dart-sys/dart-sys/blob/c9329430a5a8e3828cf59600babe7896326c7c44/LICENSE-APACHE-2.0.md",
+          "sha256": "9c7a58ef39c896d7cc48e18c0a38eb570fc7cecb15a656101d399e367da800a2"
+        },
+        {
+          "file": "dart-sys-4.1.5-DART-SDK-LICENSE",
+          "source_url": "https://static.crates.io/crates/dart-sys/dart-sys-4.1.5.crate",
+          "sha256": "2cfa3ee8e7512e6d44c854b986510810fadc815f93f890373b3a81c1b6ccd256",
+          "archive_path": "dart-sys-4.1.5/dart-sdk/LICENSE",
+          "source_archive_sha256": "57967e4b200d767d091b961d6ab42cc7d0cc14fe9e052e75d0d3cf9eb732d895"
+        }
+      ],
+      "repository": "https://github.com/dart-sys/dart-sys",
+      "vcs_revision": "c9329430a5a8e3828cf59600babe7896326c7c44",
+      "version": "4.1.5"
+    },
+    {
+      "name": "flutter_rust_bridge",
+      "notices": [
+        {
+          "file": "flutter-rust-bridge-2.11.1-LICENSE",
+          "source_url": "https://github.com/fzyzcjy/flutter_rust_bridge/blob/f19087cd0cac019b82d52cfa5153ce81b1b6e902/LICENSE",
+          "sha256": "d56622df159a9967bd6a16c726823a2cbe8546c1f18437617283c9da27000390"
+        }
+      ],
+      "repository": "https://github.com/fzyzcjy/flutter_rust_bridge",
+      "vcs_revision": "f19087cd0cac019b82d52cfa5153ce81b1b6e902",
+      "version": "2.11.1"
+    },
+    {
+      "name": "flutter_rust_bridge_macros",
+      "notices": [
+        {
+          "file": "flutter-rust-bridge-2.11.1-LICENSE",
+          "source_url": "https://github.com/fzyzcjy/flutter_rust_bridge/blob/f19087cd0cac019b82d52cfa5153ce81b1b6e902/LICENSE",
+          "sha256": "d56622df159a9967bd6a16c726823a2cbe8546c1f18437617283c9da27000390"
+        }
+      ],
+      "repository": "https://github.com/fzyzcjy/flutter_rust_bridge",
+      "vcs_revision": "f19087cd0cac019b82d52cfa5153ce81b1b6e902",
+      "version": "2.11.1"
+    }
+  ]
+}

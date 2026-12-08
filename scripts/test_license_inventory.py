@@ -1,4 +1,5 @@
 import json
+import hashlib
 import pathlib
 import tempfile
 import unittest
@@ -7,6 +8,36 @@ from license_inventory import collect
 
 
 class LicenseInventoryTests(unittest.TestCase):
+    def test_reviewed_notice_requires_exact_registry_version_vcs_and_hash(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = pathlib.Path(name)
+            crate = root / 'crate'
+            (crate / 'dart-sdk').mkdir(parents=True)
+            (crate / 'dart-sdk/LICENSE').write_text('Independent BSD notice', encoding='utf-8')
+            (crate / '.cargo_vcs_info.json').write_text(json.dumps({'git': {'sha1': 'a' * 40}}))
+            supplements = root / 'supplements'
+            supplements.mkdir()
+            notice = b'Exact parent MIT notice'
+            (supplements / 'MIT.txt').write_bytes(notice)
+            manifest = {'packages': [{'name': 'fixture', 'version': '1.0.0', 'repository': 'https://example.invalid/project', 'vcs_revision': 'a' * 40, 'notices': [{'file': 'MIT.txt', 'sha256': hashlib.sha256(notice).hexdigest(), 'source_url': 'https://example.invalid/pinned/LICENSE'}]}]}
+            (supplements / 'manifest.json').write_text(json.dumps(manifest))
+            metadata = {'packages': [{'name': 'fixture', 'version': '1.0.0', 'manifest_path': str(crate / 'Cargo.toml'), 'repository': 'https://example.invalid/project', 'source': 'registry+https://github.com/rust-lang/crates.io-index'}]}
+            with patch('license_inventory.SUPPLEMENT_ROOT', supplements), patch('license_inventory.subprocess.check_output', return_value=json.dumps(metadata)):
+                collect(root / 'valid')
+                record = json.loads((root / 'valid/inventory.json').read_text())[0]
+                self.assertFalse(record['manual_review_required'])
+                self.assertEqual((root / 'valid/fixture-1.0.0/dart-sdk/LICENSE').read_text(), 'Independent BSD notice')
+                self.assertEqual((root / 'valid/fixture-1.0.0/reviewed-upstream/MIT.txt').read_bytes(), notice)
+                (crate / '.cargo_vcs_info.json').write_text(json.dumps({'git': {'sha1': 'b' * 40}}))
+                collect(root / 'different-vcs')
+                other = json.loads((root / 'different-vcs/inventory.json').read_text())[0]
+                self.assertTrue(other['manual_review_required'])
+                self.assertNotIn('supplemental_notice_sources', other)
+                (crate / '.cargo_vcs_info.json').write_text(json.dumps({'git': {'sha1': 'a' * 40}}))
+                (supplements / 'MIT.txt').write_bytes(b'changed')
+                with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+                    collect(root / 'bad-hash')
+
     def test_target_inventory_excludes_unresolved_platform_packages(self):
         with tempfile.TemporaryDirectory() as name:
             root = pathlib.Path(name)
