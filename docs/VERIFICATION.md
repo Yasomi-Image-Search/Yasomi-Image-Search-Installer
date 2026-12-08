@@ -1,5 +1,7 @@
 # Installer verification
 
+This document preserves historical local evidence. Current hosted workflow gates and format-specific results are tracked in [HOSTED-VERIFICATION.md](HOSTED-VERIFICATION.md). These historical candidates predate the current dependency security minimums and are not final release candidates.
+
 Verified locally on Windows MSVC, 2026-12-02, with Rust 1.99.1 and Slint 1.19.1. Source version 0.1.0 is development metadata, not a published release.
 
 | Check | Actual result |
