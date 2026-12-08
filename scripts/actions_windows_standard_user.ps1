@@ -43,12 +43,16 @@ try {
     $createdUser=New-LocalUser -Name $name -Password $password -AccountNeverExpires
     Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $createdUser
     $credential=New-Object Management.Automation.PSCredential("$env:COMPUTERNAME\$name",$password)
-    $arguments='-NoProfile -File "'+(Join-Path $scratch 'child.ps1')+'" -Child -TestExecutable "'+(Join-Path $scratch 'lifecycle.exe')+'" -Package "'+(Join-Path $scratch 'package')+'" -Edition '+$Edition
+    # Credential logon builds a new environment; forward only the public hosted flag.
+    $childCommand='$env:GITHUB_ACTIONS=''true''; & '''+(Join-Path $scratch 'child.ps1')+''' -Child -TestExecutable '''+(Join-Path $scratch 'lifecycle.exe')+''' -Package '''+(Join-Path $scratch 'package')+''' -Edition '+$Edition+'; exit $LASTEXITCODE'
+    $arguments='-NoProfile -Command "'+$childCommand+'"'
     $process=Start-Process powershell.exe -Credential $credential -LoadUserProfile -WindowStyle Hidden -ArgumentList $arguments -PassThru -RedirectStandardOutput (Join-Path $scratch 'stdout.txt') -RedirectStandardError (Join-Path $scratch 'stderr.txt')
+    $processHandle=$process.Handle
     if (!$process.WaitForExit(120000)) { throw 'Standard-user lifecycle timed out' }
+    $process.Refresh()
     Get-Content -LiteralPath (Join-Path $scratch 'stdout.txt')
     Get-Content -LiteralPath (Join-Path $scratch 'stderr.txt')
-    if ($process.ExitCode -ne 0) { throw "Standard-user lifecycle failed: $($process.ExitCode)" }
+    if ($null -eq $process.ExitCode -or $process.ExitCode -ne 0) { throw "Standard-user lifecycle failed: $($process.ExitCode)" }
     Write-Output 'Actual non-administrator token: signed install, per-user shortcuts/HKCU, uninstall and preferences passed.'
 } finally {
     if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }

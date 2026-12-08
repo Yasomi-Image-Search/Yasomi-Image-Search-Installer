@@ -27,6 +27,8 @@ An independent hosted Windows check creates a disposable local Users-only accoun
 
 MSIX distribution candidates remain unsigned. Only a copied test package is signed using an ephemeral runner key-store certificate, installed and removed; the private key is never exported. Android publisher certificate matching is enabled only when the expected public fingerprint is configured. Unsigned or untrusted results are recorded explicitly.
 
+Standard-user attempt [48066898209](https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48066898209) passed module loading and created the account, then stopped at the child's hosted-only guard: credential logon supplied a fresh environment without GITHUB_ACTIONS. The parent now forwards that public flag explicitly and caches the child process handle before waiting for its exit code. This preserves the hosted guard and non-administrator assertion. A passing rerun is still required; the same run's Linux native/rendering, audit and secret jobs passed.
+
 ## Matched release comparison
 
 `compare-releases.yml` collects two exact successful client releases on one Windows runner and requires identical engine revisions. Each client runs its full Openverse moon/safe-search/20-result workflow, thumbnail/viewer/favorite/collection/permitted download/backup restore/history operations. The exact pinned client wrappers supply raw measurements; both original outcomes and Actions attempt numbers are retained even when one fails. There are no automatic retries.
