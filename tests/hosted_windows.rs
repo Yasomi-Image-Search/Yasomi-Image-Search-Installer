@@ -80,7 +80,9 @@ fn collected_client_upgrade_shortcuts_and_graphical_self_uninstall() {
     }
     run(Command::new("powershell.exe")
         .args(["-NoProfile", "-File"])
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/actions_windows_standard_user.ps1"))
+        .arg(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/actions_windows_standard_user.ps1"),
+        )
         .arg("-TestExecutable")
         .arg(std::env::current_exe().unwrap())
         .arg("-Package")
@@ -142,13 +144,32 @@ fn standard_user_child_lifecycle() {
         &package.join("manifest.json"),
         &package.join("manifest.sig"),
         &hex::encode(key.verifying_key().as_bytes()),
-    ).unwrap();
+    )
+    .unwrap();
     let temporary = tempfile::tempdir().unwrap();
     let target = temporary.path().join("standard user install");
-    yasomi_installer::install(&manifest, &package.join("payload"), &target, &[edition.as_str()], |_, _| {}).unwrap();
-    let executable = if edition == "rust" { "yasomi-desktop.exe" } else { "yasomi_desktop.exe" };
+    yasomi_installer::install(
+        &manifest,
+        &package.join("payload"),
+        &target,
+        &[edition.as_str()],
+        |_, _| {},
+    )
+    .unwrap();
+    let executable = if edition == "rust" {
+        "yasomi-desktop.exe"
+    } else {
+        "yasomi_desktop.exe"
+    };
     let shortcut_name = "Yasomi Standard User QA";
-    platform::shortcuts(&target, &format!("{edition}/{executable}"), shortcut_name, true, true).unwrap();
+    platform::shortcuts(
+        &target,
+        &format!("{edition}/{executable}"),
+        shortcut_name,
+        true,
+        true,
+    )
+    .unwrap();
     platform::register_uninstall(&target, &format!("{edition}/yasomi-setup.exe")).unwrap();
     assert!(target.join(&edition).join(executable).is_file());
     fs::write(target.join("preferences.json"), b"standard user preserved").unwrap();
@@ -156,5 +177,8 @@ fn standard_user_child_lifecycle() {
     platform::remove_shortcuts(&target).unwrap();
     platform::unregister_uninstall(&target).unwrap();
     assert!(!target.join(&edition).join(executable).exists());
-    assert_eq!(fs::read(target.join("preferences.json")).unwrap(), b"standard user preserved");
+    assert_eq!(
+        fs::read(target.join("preferences.json")).unwrap(),
+        b"standard user preserved"
+    );
 }
