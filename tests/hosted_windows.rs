@@ -161,7 +161,11 @@ fn standard_user_child_lifecycle() {
     } else {
         "yasomi_desktop.exe"
     };
-    let shortcut_name = "Yasomi Standard User QA";
+    let shortcut_name = if edition == "rust" {
+        "Yasomi Rust"
+    } else {
+        "Yasomi Flutter"
+    };
     platform::shortcuts(
         &target,
         &format!("{edition}/{executable}"),

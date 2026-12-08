@@ -1,0 +1,182 @@
+{
+  "installer_commit": "7b12914c369f8651a58e6423f3e5d9a0e63a775d",
+  "signing": "Unsigned development candidates",
+  "clients": [
+    {
+      "source": {
+        "repository": "Yasomi-Image-Search/Yasomi-Image-Search-Desktop-Rust",
+        "run_id": 48066314791,
+        "commit": "40226c85915448ee24e669e32750251e824f870c",
+        "artifact": "native-desktop-Linux",
+        "workflow": ".github/workflows/ci.yml",
+        "signed": false
+      },
+      "vulnerabilities": 0,
+      "maintenance_warnings": [
+        {
+          "version": "2.0.1",
+          "name": "bincode",
+          "advisory": "RUSTSEC-2025-0141"
+        },
+        {
+          "version": "0.4.45",
+          "name": "chrono",
+          "advisory": "RUSTSEC-2026-0543"
+        },
+        {
+          "version": "0.1.1",
+          "name": "pin-utils",
+          "advisory": "RUSTSEC-2026-0441"
+        },
+        {
+          "version": "0.25.1",
+          "name": "ttf-parser",
+          "advisory": "RUSTSEC-2026-0192"
+        },
+        {
+          "version": "3.0.0",
+          "name": "zbus_names",
+          "advisory": "RUSTSEC-2026-0371"
+        },
+        {
+          "version": "4.3.5",
+          "name": "zbus_names",
+          "advisory": "RUSTSEC-2026-0371"
+        },
+        {
+          "version": "4.2.0",
+          "name": "zvariant",
+          "advisory": "RUSTSEC-2026-0370"
+        },
+        {
+          "version": "5.15.1",
+          "name": "zvariant",
+          "advisory": "RUSTSEC-2026-0370"
+        },
+        {
+          "version": "4.2.0",
+          "name": "zvariant_derive",
+          "advisory": "RUSTSEC-2026-0372"
+        },
+        {
+          "version": "5.15.1",
+          "name": "zvariant_derive",
+          "advisory": "RUSTSEC-2026-0372"
+        }
+      ],
+      "assets": [
+        {
+          "signing": "unverified",
+          "sha256": "698ebe1c7b5ed66b6be983cedde3ddc8245aafd9118811f2f9c5a30deb85ab42",
+          "file": "yasomi-rust_0.1.0_amd64.deb",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127849998",
+          "bytes": 13493628
+        },
+        {
+          "signing": "unverified",
+          "sha256": "938137b6f4c9980bc87c97cffa8308654c5afcb7ed434b9c6717dc4f03e718f5",
+          "file": "yasomi-rust-0.1.0-1-x86_64.pkg.tar.zst",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127849998",
+          "bytes": 16780728
+        },
+        {
+          "signing": "unverified",
+          "sha256": "9b1c652aafec786e17ec88ad9f53993f05a517e1d042a8c6c66d657a26984238",
+          "file": "yasomi-rust-0.1.0-x86_64-unsigned.flatpak",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127849998",
+          "bytes": 12342448
+        },
+        {
+          "signing": "unverified",
+          "sha256": "c05a810956631de873db67be454de0f561625e8762bb3d7b302f3fc708020ce1",
+          "file": "yasomi-rust-0.1.0-1.x86_64.rpm",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127849998",
+          "bytes": 13706130
+        },
+        {
+          "signing": "unverified",
+          "sha256": "cc4c17de3479f8daa7b5dcf1be8f3ed203d687196574a6f16fc72eb235ef72b6",
+          "file": "yasomi-rust-0.1.0-x86_64-unsigned.AppImage",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127849998",
+          "bytes": 17123832
+        }
+      ],
+      "edition": "rust"
+    },
+    {
+      "source": {
+        "repository": "Yasomi-Image-Search/Yasomi-Image-Search-Desktop-Dart",
+        "run_id": 48066029999,
+        "commit": "fc54636620d383dfebdcfbb9171ddb50796c95a3",
+        "artifact": "desktop-flutter-Linux-unsigned-intermediate",
+        "workflow": ".github/workflows/ci.yml",
+        "signed": false
+      },
+      "vulnerabilities": 0,
+      "maintenance_warnings": [
+        {
+          "version": "3.0.0",
+          "name": "zbus_names",
+          "advisory": "RUSTSEC-2026-0371"
+        },
+        {
+          "version": "4.2.0",
+          "name": "zvariant",
+          "advisory": "RUSTSEC-2026-0370"
+        },
+        {
+          "version": "4.2.0",
+          "name": "zvariant_derive",
+          "advisory": "RUSTSEC-2026-0372"
+        }
+      ],
+      "assets": [
+        {
+          "signing": "unverified",
+          "sha256": "15fadac752cbde7a73250a8b32b5c8d348c420464792c4f648b8638d9dc6cdff",
+          "file": "yasomi-flutter-0.1.0-1-x86_64.pkg.tar.zst",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127858797",
+          "bytes": 12981611
+        },
+        {
+          "signing": "unverified",
+          "sha256": "91b696d4197a6e571d510b37090055aa43821d46eb872e34a9b2c2a95e307dbe",
+          "file": "yasomi-flutter-0.1.0-1.x86_64.rpm",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127858797",
+          "bytes": 10947725
+        },
+        {
+          "signing": "unverified",
+          "sha256": "b12c6f7e82b828eb016ab702b0c87f3d6725869f9646cd09f592675b7f4c0077",
+          "file": "yasomi-flutter-0.1.0-x86_64-unsigned.AppImage",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127858797",
+          "bytes": 13302264
+        },
+        {
+          "signing": "unverified",
+          "sha256": "b6136679718b7f985060d3346dbdbf6829b95317a8ea9fd689ce1cdb8986f296",
+          "file": "yasomi-flutter-0.1.0-x86_64-unsigned.flatpak",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127858797",
+          "bytes": 10024032
+        },
+        {
+          "signing": "unverified",
+          "sha256": "f70f8e382ab6576647f4bd1c7db0a74c13cedae29625fc82636de7b3b14aaff3",
+          "file": "yasomi-flutter_0.1.0_amd64.deb",
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48127858797",
+          "bytes": 10868194
+        }
+      ],
+      "edition": "flutter"
+    }
+  ],
+  "purpose": "Exact security-patched pipeline qualification checkpoints; newer client features are not covered",
+  "engine_commit": "2fd98de6bf56b3688ee2c0d33529833809f05cee",
+  "schema": 1,
+  "production_release": false,
+  "license_review_run": 48128442891,
+  "unresolved_linux_notice_records": {
+    "flutter": 4,
+    "rust": 21
+  }
+}

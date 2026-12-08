@@ -49,7 +49,15 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
             copied.append(relative.as_posix())
         inventory.append({'name': package['name'], 'version': package['version'],
                           'license': package.get('license'), 'source': package.get('source'),
+                          'repository': package.get('repository'),
                           'notices': copied, 'manual_review_required': not copied})
+        vcs = source / '.cargo_vcs_info.json'
+        if vcs.is_file() and not vcs.is_symlink():
+            try:
+                information = json.loads(vcs.read_text(encoding='utf-8'))
+                inventory[-1]['packaged_vcs'] = information
+            except (ValueError, UnicodeError):
+                inventory[-1]['provenance_error'] = 'Invalid packaged VCS metadata'
     (output / 'inventory.json').write_text(json.dumps(inventory, indent=2), encoding='utf-8')
     print(f'Collected notices for {sum(bool(p["notices"]) for p in inventory)}/{len(inventory)} packages; review inventory.json before distribution')
 

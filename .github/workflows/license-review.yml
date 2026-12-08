@@ -2,7 +2,7 @@ name: Review exact desktop source license notices
 on:
   push:
     branches: [actions-package-qa]
-    paths: [.github/workflows/license-review.yml]
+    paths: [.github/workflows/license-review.yml, scripts/license_inventory.py]
   workflow_dispatch:
     inputs:
       rust_commit:
@@ -42,6 +42,8 @@ jobs:
         run: |
           python scripts/license_inventory.py review/windows --manifest-path "$CLIENT_MANIFEST" --target x86_64-pc-windows-msvc
           python scripts/license_inventory.py review/linux --manifest-path "$CLIENT_MANIFEST" --target x86_64-unknown-linux-gnu
+          cargo tree --locked --manifest-path "$CLIENT_MANIFEST" --target x86_64-pc-windows-msvc --edges normal,build --prefix none --format '{p}' > review/windows-release-tree.txt
+          cargo tree --locked --manifest-path "$CLIENT_MANIFEST" --target x86_64-unknown-linux-gnu --edges normal,build --prefix none --format '{p}' > review/linux-release-tree.txt
           cp -a collected/bundle review/project-notices
           python - <<'PY'
           import json, pathlib

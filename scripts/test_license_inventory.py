@@ -30,15 +30,18 @@ class LicenseInventoryTests(unittest.TestCase):
             crate = root / 'crate'
             crate.mkdir()
             (crate / 'LICENSE-MIT').write_text('packaged notice', encoding='utf-8')
+            (crate / '.cargo_vcs_info.json').write_text(json.dumps({'git': {'sha1': 'a' * 40}, 'path_in_vcs': 'crate'}), encoding='utf-8')
             (root / 'outside').write_text('not a crate notice', encoding='utf-8')
             metadata = {'packages': [{'name': 'fixture', 'version': '1.0.0', 'manifest_path': str(crate / 'Cargo.toml'),
-                                      'license': 'MIT', 'source': 'fixture', 'license_file': '../outside'}]}
+                                      'license': 'MIT', 'source': 'fixture', 'repository': 'https://example.invalid/project', 'license_file': '../outside'}]}
             with patch('license_inventory.subprocess.check_output', return_value=json.dumps(metadata)):
                 collect(root / 'out')
             self.assertEqual((root / 'out/fixture-1.0.0/LICENSE-MIT').read_text(), 'packaged notice')
             self.assertFalse((root / 'out/fixture-1.0.0/outside').exists())
             inventory = json.loads((root / 'out/inventory.json').read_text())
             self.assertEqual(inventory[0]['notices'], ['LICENSE-MIT'])
+            self.assertEqual(inventory[0]['repository'], 'https://example.invalid/project')
+            self.assertEqual(inventory[0]['packaged_vcs']['git']['sha1'], 'a' * 40)
 
 
 if __name__ == '__main__':
