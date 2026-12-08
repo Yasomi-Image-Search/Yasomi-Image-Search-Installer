@@ -33,5 +33,15 @@ for path in sorted(root.glob('*')):
         (root / f'{path.name}.apksigner.txt').write_text(inspection.stdout, encoding='utf-8')
         if expected and (inspection.returncode or expected not in [f.lower() for f in fingerprints]):
             raise ValueError('APK does not match the provisioned publisher certificate')
+    else:
+        inspection = subprocess.run(['jarsigner', '-verify', '-strict', '-certs', str(path)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        certificate = subprocess.run(['keytool', '-J-Duser.language=en', '-J-Duser.country=US', '-printcert', '-jarfile', str(path)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        fingerprints = [value.replace(':', '').lower() for value in re.findall(r'SHA256:\s*([0-9a-fA-F:]+)', certificate.stdout)]
+        result['aab_strict_jar_verified'] = inspection.returncode == 0 and bool(jar_signatures)
+        result['jarsigner_exit'] = inspection.returncode
+        result['certificate_sha256'] = fingerprints
+        (root / f'{path.name}.jarsigner.txt').write_text(inspection.stdout, encoding='utf-8')
+        if expected and (not result['aab_strict_jar_verified'] or expected not in fingerprints):
+            raise ValueError('AAB strict JAR verification or provisioned publisher certificate check failed')
     evidence.append(result)
 (root / 'signing-evidence.json').write_text(json.dumps({'production_release': False, 'assets': evidence}, indent=2), encoding='utf-8')
