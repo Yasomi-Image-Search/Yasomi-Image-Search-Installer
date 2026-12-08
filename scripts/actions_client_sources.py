@@ -41,5 +41,11 @@ for package in tomllib.loads(lock.read_text(encoding='utf-8'))['package']:
     if not re.fullmatch(r'\d+\.\d+\.\d+', version) or tuple(map(int, version.split('.'))) < minimums[package['name']]:
         raise ValueError(f"Client lock needs the reviewed security/soundness minimum for {package['name']}")
 shutil.copyfile(source / 'LICENSE', root / 'bundle/CLIENT-LICENSE')
+font_license = source / 'assets/fonts/OFL.txt'
+if font_license.is_file():
+    shutil.copyfile(font_license, root / 'bundle/CLIENT-FONT-OFL.txt')
+    provenance = font_license.with_name('README.md')
+    if provenance.is_file():
+        shutil.copyfile(provenance, root / 'bundle/CLIENT-FONT-PROVENANCE.md')
 with pathlib.Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as environment:
     environment.write(f'CLIENT_MANIFEST={manifest}\nCLIENT_LOCK={lock}\nCLIENT_RUST_SOURCE={manifest.parent}\n')
