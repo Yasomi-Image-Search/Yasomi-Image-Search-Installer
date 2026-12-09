@@ -70,7 +70,7 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: same-runner-desktop-release-comparison
+          name: same-runner-desktop-release-comparison-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             comparison/
             rust-input/origin.json
