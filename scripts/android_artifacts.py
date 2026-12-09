@@ -16,6 +16,8 @@ from bundle import reject_secrets
 
 ABIS = {'armeabi-v7a', 'arm64-v8a', 'x86_64', 'x86'}
 ELF_ABIS = {'armeabi-v7a': (1, 40), 'arm64-v8a': (2, 183), 'x86_64': (2, 62), 'x86': (1, 3)}
+RUST_TARGETS = {'armeabi-v7a': 'armv7-linux-androideabi', 'arm64-v8a': 'aarch64-linux-android',
+                'x86_64': 'x86_64-linux-android', 'x86': 'i686-linux-android'}
 
 
 def inspect(path: pathlib.Path):
@@ -55,6 +57,16 @@ def inspect(path: pathlib.Path):
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
     return {'sha256': digest, 'bytes': path.stat().st_size, 'abis': abis,
             'format': path.suffix[1:], 'signing_status': 'unverified'}
+
+
+def cargo_targets(source: pathlib.Path):
+    abis = set()
+    for path in source.rglob('*'):
+        if path.suffix in ('.apk', '.aab'):
+            abis.update(inspect(path)['abis'])
+    if not abis:
+        raise ValueError('No verified Android ABI outputs')
+    return [RUST_TARGETS[abi] for abi in sorted(abis)]
 
 
 def package(source: pathlib.Path, output: pathlib.Path, version: str):

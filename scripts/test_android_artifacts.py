@@ -2,7 +2,7 @@ import pathlib
 import tempfile
 import unittest
 import zipfile
-from android_artifacts import package, inspect
+from android_artifacts import package, inspect, cargo_targets
 
 
 class AndroidArtifactTests(unittest.TestCase):
@@ -25,6 +25,22 @@ class AndroidArtifactTests(unittest.TestCase):
             self.assertEqual(entry['signing_status'], 'unverified')
             self.assertEqual((root / 'release' / entry['file']).read_bytes(), artifact.read_bytes())
             self.assertNotIn('universal', entry['file'])
+            self.assertEqual(cargo_targets(source), ['aarch64-linux-android'])
+
+    def test_dependency_targets_cover_every_verified_archive_abi(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = pathlib.Path(name)
+            with self.assertRaisesRegex(ValueError, 'No verified'):
+                cargo_targets(root)
+            with zipfile.ZipFile(root / 'all.apk', 'w') as archive:
+                archive.writestr('AndroidManifest.xml', b'manifest fixture')
+                for abi, machine, elf_class in [('armeabi-v7a', 40, 1), ('arm64-v8a', 183, 2), ('x86', 3, 1), ('x86_64', 62, 2)]:
+                    header = bytearray(20)
+                    header[:6] = b'\x7fELF' + bytes([elf_class, 1])
+                    header[18:20] = machine.to_bytes(2, 'little')
+                    for library in ('libyasomi_native.so', 'libflutter.so', 'libapp.so'):
+                        archive.writestr(f'lib/{abi}/{library}', header)
+            self.assertEqual(cargo_targets(root), ['aarch64-linux-android', 'armv7-linux-androideabi', 'i686-linux-android', 'x86_64-linux-android'])
 
     def test_rejects_missing_engine_and_traversal(self):
         with tempfile.TemporaryDirectory() as name:

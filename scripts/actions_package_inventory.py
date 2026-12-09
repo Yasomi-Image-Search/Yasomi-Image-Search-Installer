@@ -19,7 +19,13 @@ for path in sorted(root.rglob('*')):
         continue
     with path.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-    files.append({'file': path.relative_to(root).as_posix(), 'bytes': path.stat().st_size, 'sha256': digest, 'signing': 'unverified', 'kind': 'source' if path.name.startswith('corresponding-') else 'package', 'test_only': 'qa-upgrade' in path.parts or '-debug-' in path.name or '-debug.' in path.name})
+    if path.name.startswith('corresponding-'):
+        kind = 'source'
+    elif path.name.endswith('-android-notices.zip'):
+        kind = 'compliance'
+    else:
+        kind = 'package'
+    files.append({'file': path.relative_to(root).as_posix(), 'bytes': path.stat().st_size, 'sha256': digest, 'signing': 'unverified', 'kind': kind, 'test_only': 'qa-upgrade' in path.parts or '-debug-' in path.name or '-debug.' in path.name})
 result = {'schema': 1, 'production_release': False, 'workflow': f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}", 'assets': files}
 (root / 'actions-assets.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
 (root / 'SHA256SUMS').write_text(''.join(f"{entry['sha256']}  {entry['file']}\n" for entry in files), encoding='utf-8')

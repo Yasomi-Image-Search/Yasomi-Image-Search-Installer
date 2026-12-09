@@ -28,6 +28,8 @@ The standard-user helper creates an ephemeral Users-only account and asserts its
 
 MSIX candidates remain unsigned. Only an independently copied test package is signed using an ephemeral runner key-store certificate and installed/removed; no private key is exported. Android checks record APK/AAB signature state and match a publisher only when the expected public fingerprint is configured. No production signing identity is inferred.
 
+Android candidate preparation now retains the generated native notices/SBOMs instead of leaving them in the intermediate collection directory. It derives Rust targets from every ABI actually verified in the APK/AAB archives, captures each target's normal/build tree and publishes a separately hashed `android-notices.zip` compliance asset with source provenance and root license. APK/AAB bytes are unchanged. Metadata fixtures cover all four supported ABI mappings; execution with the final mobile producer remains a separate qualification gate.
+
 ## Exact license notices and graph scope
 
 The source-only [48302581187](https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48302581187) reviewed Rust `fe7895755dd92ac9c467007f450b4f88509870bd` and Flutter `5c61f06cf6402d48262fa048a3d6b2886719a69d` with Installer4184773:

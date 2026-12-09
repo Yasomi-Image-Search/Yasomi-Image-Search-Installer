@@ -83,12 +83,23 @@ jobs:
       - name: Preserve source-specific native dependency SBOM and notices
         shell: bash
         run: |
-          target=x86_64-unknown-linux-gnu
-          if [ "$TARGET_PLATFORM" = windows ]; then target=x86_64-pc-windows-msvc; fi
-          if [ "$TARGET_PLATFORM" = android ]; then target=aarch64-linux-android; fi
-          python scripts/license_inventory.py collected/bundle/native-dependency-notices --manifest-path "$CLIENT_MANIFEST" --target "$target"
-          (cd "$CLIENT_RUST_SOURCE" && cargo cyclonedx --all --format json --target "$target" --spec-version 1.6 --override-filename client-native-dependencies)
-          cp "$CLIENT_RUST_SOURCE/client-native-dependencies.json" collected/bundle/
+          targets=x86_64-unknown-linux-gnu
+          if [ "$TARGET_PLATFORM" = windows ]; then targets=x86_64-pc-windows-msvc; fi
+          if [ "$TARGET_PLATFORM" = android ]; then
+            targets=$(PYTHONPATH=scripts python -c "from pathlib import Path; from android_artifacts import cargo_targets; print(' '.join(cargo_targets(Path('collected/bundle'))))")
+          fi
+          for target in $targets; do
+            notice_dir=collected/bundle/native-dependency-notices
+            sbom_name=client-native-dependencies
+            if [ "$TARGET_PLATFORM" = android ]; then
+              notice_dir="$notice_dir/$target"
+              sbom_name="$sbom_name-$target"
+            fi
+            python scripts/license_inventory.py "$notice_dir" --manifest-path "$CLIENT_MANIFEST" --target "$target"
+            cargo tree --locked --manifest-path "$CLIENT_MANIFEST" --target "$target" --edges normal,build --prefix none --format '{p}' > "$notice_dir/release-tree.txt"
+            (cd "$CLIENT_RUST_SOURCE" && cargo cyclonedx --all --format json --target "$target" --spec-version 1.6 --override-filename "$sbom_name")
+            cp "$CLIENT_RUST_SOURCE/$sbom_name.json" collected/bundle/
+          done
       - name: Build and verify Windows installer
         if: inputs.platform == 'windows'
         run: |
@@ -147,7 +158,19 @@ jobs:
       - name: Prepare Android candidate inventory
         if: inputs.platform == 'android'
         shell: bash
-        run: python scripts/android_artifacts.py collected/bundle candidate --version "$RELEASE_VERSION"
+        run: |
+          python scripts/android_artifacts.py collected/bundle candidate --version "$RELEASE_VERSION"
+          mkdir candidate/notices
+          cp -a collected/bundle/native-dependency-notices candidate/notices/
+          cp collected/bundle/client-native-dependencies-*.json candidate/notices/
+          cp collected/origin.json candidate/notices/source-provenance.json
+          for notice in CLIENT-LICENSE CLIENT-FONT-OFL.txt CLIENT-FONT-PROVENANCE.md; do
+            if [ -f "collected/bundle/$notice" ]; then cp "collected/bundle/$notice" candidate/notices/; fi
+          done
+          python - <<'PY'
+          import os, shutil
+          shutil.make_archive(f"candidate/yasomi-mobile-{os.environ['RELEASE_VERSION']}-android-notices", 'zip', 'candidate/notices')
+          PY
       - name: Inspect Android signatures without inventing publisher trust
         if: inputs.platform == 'android'
         env:
@@ -194,6 +217,8 @@ jobs:
             candidate/client-audit.json
             collected/client-audit.json
             collected/origin.json
+            collected/bundle/native-dependency-notices/**/inventory.json
+            collected/bundle/native-dependency-notices/**/release-tree.txt
             candidate-msix/msix-assets.json
           if-no-files-found: warn
   linux-formats:
