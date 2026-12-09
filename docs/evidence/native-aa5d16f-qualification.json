@@ -1,0 +1,92 @@
+{
+  "classification": "Exact source-qualified development checkpoint; later ad66139 features are not covered",
+  "linux_attempt1_failure": "DEB prerequisite apt fetch returned Ubuntu archive404 for libheif before app installation",
+  "producer_event": "workflow_dispatch",
+  "engine_commit": "2fd98de6bf56b3688ee2c0d33529833809f05cee",
+  "retry_scope": "Only failed DEB job retried; four successful format jobs preserved",
+  "windows_qualification_run": 48306839793,
+  "linux_attempt": 2,
+  "schema": 1,
+  "linux_qualification_run": 48306845771,
+  "platforms": [
+    {
+      "source": {
+        "repository": "Yasomi-Image-Search/Yasomi-Image-Search-Desktop-Rust",
+        "run_id": 48303992386,
+        "commit": "aa5d16f2a0cd7c6340f77e5a8e3134eef89ae899",
+        "artifact": "native-desktop-Windows",
+        "workflow": ".github/workflows/ci.yml",
+        "signed": false
+      },
+      "assets": [
+        {
+          "file": "yasomi-rust-0.1.0-windows-x86_64-unsigned.zip",
+          "sha256": "728948d4bae89d5a7cedb445ea890625977266a3b64fffaf24f439debe06a568",
+          "bytes": 27117557,
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48306839793",
+          "signing": "unverified"
+        },
+        {
+          "file": "yasomi-rust-0.1.0-windows-x86_64-unsigned.msix",
+          "sha256": "f8c7ffaec4720f3e41d1fe80fe67786612d86a39df693e54c3bb2c44b3f947ce",
+          "bytes": 28300445,
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48306839793",
+          "signing": "unsigned"
+        }
+      ],
+      "platform": "windows"
+    },
+    {
+      "source": {
+        "repository": "Yasomi-Image-Search/Yasomi-Image-Search-Desktop-Rust",
+        "run_id": 48303992386,
+        "commit": "aa5d16f2a0cd7c6340f77e5a8e3134eef89ae899",
+        "artifact": "native-desktop-Linux",
+        "workflow": ".github/workflows/ci.yml",
+        "signed": false
+      },
+      "assets": [
+        {
+          "file": "yasomi-rust-0.1.0-x86_64-unsigned.flatpak",
+          "sha256": "0a7d3b91292bcce2ce392e1d1faaa4a8871fd1c07a32a116e7b6c72f7be1f10d",
+          "bytes": 13357504,
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48306845771",
+          "signing": "unverified"
+        },
+        {
+          "file": "yasomi-rust-0.1.0-1-x86_64.pkg.tar.zst",
+          "sha256": "8b92dd8d1e00d9440c23379c7aeab823a7bdcfeb8f06d4380c3efec5bf8947df",
+          "bytes": 18295582,
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48306845771",
+          "signing": "unverified"
+        },
+        {
+          "file": "yasomi-rust-0.1.0-1.x86_64.rpm",
+          "sha256": "b978a73ad897acdb8f195425c523ed17021e7fc45aca41e226cce5413299989c",
+          "bytes": 14786023,
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48306845771",
+          "signing": "unverified"
+        },
+        {
+          "file": "yasomi-rust-0.1.0-x86_64-unsigned.AppImage",
+          "sha256": "cf3a4915a5e93665765dd0fa99bed291282a4fdc020f37f0164f15c1aac2e255",
+          "bytes": 18688504,
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48306845771",
+          "signing": "unverified"
+        },
+        {
+          "file": "yasomi-rust_0.1.0_amd64.deb",
+          "sha256": "e727b193645a1fc1b36d0c3a5c8bc9b5c4a409905382b6986146d7320d696d37",
+          "bytes": 14552874,
+          "workflow": "https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48306845771",
+          "signing": "unverified"
+        }
+      ],
+      "platform": "linux"
+    }
+  ],
+  "production_release": false,
+  "installer_commit": "41847733854b3f1d6f2dabd0c4ca7da84da1d6cd",
+  "producer_run": 48303992386,
+  "client_commit": "aa5d16f2a0cd7c6340f77e5a8e3134eef89ae899"
+}
