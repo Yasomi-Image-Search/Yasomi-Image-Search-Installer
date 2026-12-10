@@ -1,0 +1,46 @@
+{
+  "production_release": false,
+  "qualification": "functional checkpoint only; curated dependency/package gates are separate",
+  "device_abi": "x86_64",
+  "source_apk_sha256": {
+    "yasomi-mobile-0.1.0-android-arm64-v8a-signing-unverified.apk": "fc7c69a8dd866b3eae4c00a7c1ec0937ad5129ea0c096978ffd9dcd43451c46a",
+    "yasomi-mobile-0.1.0-android-armeabi-v7a-signing-unverified.apk": "38f82a92694f268e21a272d5fa0605762d63cfe4c402b8de50baf5786c7ec62d",
+    "yasomi-mobile-0.1.0-android-x86_64-signing-unverified.apk": "311589eca7bb3cfc6dbb1a6894f1d9cb340a5d8b2b866ff7dba4dffbdf1e6b57",
+    "yasomi-mobile-0.1.0-android-universal-signing-unverified.apk": "5f06067ae16e3213d1cc908cb0f81b245c3372b6b0df14e116cccc64a59a9606"
+  },
+  "variants": [
+    {
+      "file": "yasomi-mobile-0.1.0-android-universal-signing-unverified.apk",
+      "original_sha256": "5f06067ae16e3213d1cc908cb0f81b245c3372b6b0df14e116cccc64a59a9606",
+      "test_copy_sha256": "9981525de03428346604864865560e5c7416bc8735e810f7d16f2a9210e17930",
+      "version_code": 1,
+      "debuggable": false,
+      "payload_members_unchanged": true,
+      "test_certificate_sha256": [
+        "9f87ebb04173c313363ecd2e35d31f72ce6f0e17f22542f34815106d721c596c"
+      ],
+      "native_catalog_visible": [
+        "Pinterest"
+      ]
+    },
+    {
+      "file": "yasomi-mobile-0.1.0-android-x86_64-signing-unverified.apk",
+      "original_sha256": "311589eca7bb3cfc6dbb1a6894f1d9cb340a5d8b2b866ff7dba4dffbdf1e6b57",
+      "test_copy_sha256": "ae9c4c143759864d458e4f0b2eb439d4e3c05480d74e568449d198bea334538f",
+      "version_code": 4001,
+      "debuggable": false,
+      "payload_members_unchanged": true,
+      "test_certificate_sha256": [
+        "9f87ebb04173c313363ecd2e35d31f72ce6f0e17f22542f34815106d721c596c"
+      ],
+      "native_catalog_visible": [
+        "Pinterest"
+      ]
+    }
+  ],
+  "arm_runtime_tested": false,
+  "aab_runtime": "not directly installable; archive/signature inspection is separate",
+  "preference_preserved": true,
+  "uninstall_passed": true,
+  "original_candidates_unchanged": true
+}
