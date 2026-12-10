@@ -11,6 +11,11 @@ def guard(before, after):
     if sum(p['name'] in allowed for p in before['package']) != 3 or sum(p['name'] in allowed for p in after['package']) != 3 or previous.keys() != allowed or current.keys() != allowed or any(p['version'] != '1.0.230' for p in current.values()):
         raise ValueError('Require exactly the reviewed Serde triplet at 1.0.230')
     if [p for p in before['package'] if p['name'] not in allowed] != [p for p in after['package'] if p['name'] not in allowed]:
+        old = {(p['name'], p['version'], p.get('source')): p for p in before['package'] if p['name'] not in allowed}
+        new = {(p['name'], p['version'], p.get('source')): p for p in after['package'] if p['name'] not in allowed}
+        for key in old.keys() | new.keys():
+            if old.get(key) != new.get(key):
+                print('Unrelated delta:', key, 'BEFORE', old.get(key), 'AFTER', new.get(key))
         raise ValueError('Unrelated lock entries changed during the narrow refresh')
 
 

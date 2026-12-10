@@ -34,6 +34,7 @@ jobs:
       - name: Format newly authored Rust on the hosted runner
         run: cargo fmt --all
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
         with:
           name: installer-resolved-lockfile
           path: Cargo.lock
