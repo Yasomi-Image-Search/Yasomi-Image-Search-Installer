@@ -1,0 +1,68 @@
+name: Exact release APK OS lifecycle checkpoint
+on:
+  push:
+    branches: [actions-package-qa]
+    paths: [.github/workflows/android-release-qa.yml]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Exact successful trusted mobile producer
+        default: '48561124608'
+        type: string
+      commit:
+        description: Full corresponding mobile source SHA
+        default: 2b26ef4e45705ac3899c2e2d3b64598235eeed0b
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  release-os:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CLIENT_RUN: ${{ inputs.run_id || '48561124608' }}
+      CLIENT_SHA: ${{ inputs.commit || '2b26ef4e45705ac3899c2e2d3b64598235eeed0b' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate release-gate logic without compiling clients
+        run: |
+          python -m unittest discover -s scripts -p 'test_android*.py'
+          bash -n scripts/actions_android_release_qa.sh
+      - name: Collect exact checkpoint originals without claiming curated release status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/collect.py mobile "$CLIENT_RUN" "$CLIENT_SHA" android-flutter-unsigned-intermediate collected
+          python scripts/android_artifacts.py collected/bundle working-release --version 0.1.0
+          cp collected/origin.json working-release/source-provenance.json
+      - name: Inspect original cryptographic state
+        run: python scripts/actions_android_signatures.py working-release
+      - name: Record actual source lock policy independently of functional checkpoint proof
+        run: |
+          mkdir -p android-release-qa
+          python - <<'PY'
+          import json, pathlib, tomllib, zipfile
+          with zipfile.ZipFile('collected/corresponding-client-source.zip') as archive:
+              locks = [entry for entry in archive.namelist() if entry.endswith('/rust/Cargo.lock')]
+              if len(locks) != 1: raise ValueError('Require exact mobile lock')
+              data = tomllib.loads(archive.read(locks[0]).decode())
+          versions = {p['name']: p['version'] for p in data['package'] if p['name'] in ('serde', 'serde_core', 'serde_derive', 'serde_json', 'pin-project-lite')}
+          pathlib.Path('android-release-qa/source-policy.json').write_text(json.dumps({'qualification': 'functional checkpoint only', 'production_release': False, 'locked_versions': versions}, indent=2))
+          PY
+      - name: Standard OS install, native catalog, persistent-preference upgrade and uninstall
+        run: bash scripts/actions_android_release_qa.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: exact-release-apk-os-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            android-release-qa/
+            working-release/signing-evidence.json
+            working-release/release-manifest.json
+            working-release/*.apksigner.txt
+            working-release/*.jarsigner.txt
+            collected/origin.json
+          if-no-files-found: warn

@@ -6,6 +6,10 @@ on:
         description: Apply the reviewed pin-project-lite 0.2.19 soundness patch
         type: boolean
         default: false
+      refresh_serde:
+        description: Reviewed Serde 1.0.230 triplet-only lock refresh
+        type: boolean
+        default: false
   push:
     branches: [actions-package-qa]
     paths: [Cargo.toml, src/lib.rs, tests/install.rs, tests/hosted_windows.rs, .github/workflows/resolve-lock.yml]
@@ -19,6 +23,12 @@ jobs:
       - name: Apply the reviewed narrow soundness lock update
         if: inputs.refresh_pin_project_lite
         run: cargo update -p pin-project-lite --precise 0.2.19
+      - name: Apply the reviewed Serde metadata correction without unrelated drift
+        if: inputs.refresh_serde
+        run: |
+          cp Cargo.lock "$RUNNER_TEMP/installer-before-serde.lock"
+          cargo update -p serde --precise 1.0.230
+          python scripts/guard_serde_lock.py "$RUNNER_TEMP/installer-before-serde.lock" Cargo.lock
       - name: Resolve optional native accessibility dependencies without compilation
         run: cargo metadata --format-version 1 > /dev/null
       - name: Format newly authored Rust on the hosted runner

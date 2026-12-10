@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import zipfile
+from android_signing_state import apk_state
 
 if os.environ.get('GITHUB_ACTIONS') != 'true':
     raise SystemExit('Run signature inspection only on GitHub Actions')
@@ -28,6 +29,9 @@ for path in sorted(root.glob('*')):
         inspection = subprocess.run([str(tools[-1]), 'verify', '--verbose', '--print-certs', str(path)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         result['apk_signature_verified'] = inspection.returncode == 0
         result['apksigner_exit'] = inspection.returncode
+        result['signature_state'] = apk_state(path, inspection.returncode == 0, inspection.stdout)
+        if result['signature_state'] == 'invalid-signature':
+            raise ValueError('APK has a signature block but cryptographic verification failed')
         fingerprints = re.findall(r'certificate SHA-256 digest:\s*([0-9a-fA-F]+)', inspection.stdout)
         result['certificate_sha256'] = fingerprints
         (root / f'{path.name}.apksigner.txt').write_text(inspection.stdout, encoding='utf-8')
@@ -38,6 +42,7 @@ for path in sorted(root.glob('*')):
         certificate = subprocess.run(['keytool', '-J-Duser.language=en', '-J-Duser.country=US', '-printcert', '-jarfile', str(path)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         fingerprints = [value.replace(':', '').lower() for value in re.findall(r'SHA256:\s*([0-9a-fA-F:]+)', certificate.stdout)]
         result['aab_strict_jar_verified'] = inspection.returncode == 0 and bool(jar_signatures)
+        result['signature_state'] = 'unsigned' if not jar_signatures else 'signed-strictly-verified' if result['aab_strict_jar_verified'] else 'jar-signature-present-untrusted-or-invalid'
         result['jarsigner_exit'] = inspection.returncode
         result['certificate_sha256'] = fingerprints
         (root / f'{path.name}.jarsigner.txt').write_text(inspection.stdout, encoding='utf-8')
@@ -45,3 +50,13 @@ for path in sorted(root.glob('*')):
             raise ValueError('AAB strict JAR verification or provisioned publisher certificate check failed')
     evidence.append(result)
 (root / 'signing-evidence.json').write_text(json.dumps({'production_release': False, 'assets': evidence}, indent=2), encoding='utf-8')
+manifest_path = root / 'release-manifest.json'
+if manifest_path.exists():
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    by_file = {entry['file']: entry for entry in evidence}
+    for asset in manifest['assets']:
+        inspection = by_file[asset['file']]
+        asset['signing_status'] = inspection['signature_state']
+        asset['certificate_sha256'] = inspection['certificate_sha256']
+        asset['publisher_trust'] = inspection['publisher_trust']
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding='utf-8')
