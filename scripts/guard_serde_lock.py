@@ -1,7 +1,26 @@
 """Allow only the reviewed Serde triplet lock refresh, without dependency drift."""
 import pathlib
+import re
 import sys
 import tomllib
+
+
+def retain_reviewed_triplet(before_text, generated_text):
+    """Keep the old graph; take only the three resolved registry package blocks."""
+    allowed = {'serde', 'serde_core', 'serde_derive'}
+    generated = {}
+    for block in re.findall(r'\[\[package\]\]\n.*?(?=\n\[\[package\]\]|\Z)', generated_text, re.S):
+        package = tomllib.loads(block)['package'][0]
+        if package['name'] in allowed:
+            if package['name'] in generated:
+                raise ValueError('Ambiguous Serde package')
+            generated[package['name']] = block
+    def replace(match):
+        package = tomllib.loads(match.group())['package'][0]
+        return generated[package['name']] if package['name'] in allowed else match.group()
+    result = re.sub(r'\[\[package\]\]\n.*?(?=\n\[\[package\]\]|\Z)', replace, before_text, flags=re.S)
+    guard(tomllib.loads(before_text), tomllib.loads(result))
+    return result
 
 
 def guard(before, after):
@@ -20,4 +39,8 @@ def guard(before, after):
 
 
 if __name__ == '__main__':
-    guard(*(tomllib.loads(pathlib.Path(path).read_text(encoding='utf-8')) for path in sys.argv[1:]))
+    if sys.argv[1] == '--retain-triplet':
+        before, generated = map(pathlib.Path, sys.argv[2:])
+        generated.write_text(retain_reviewed_triplet(before.read_text(encoding='utf-8'), generated.read_text(encoding='utf-8')), encoding='utf-8')
+    else:
+        guard(*(tomllib.loads(pathlib.Path(path).read_text(encoding='utf-8')) for path in sys.argv[1:]))

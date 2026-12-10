@@ -66,7 +66,15 @@ def main():
         adb('shell', 'uiautomator', 'dump', '/sdcard/yasomi-release-qa.xml')
         text = adb('shell', 'cat', '/sdcard/yasomi-release-qa.xml')
         (output / f'{stage}.xml').write_text(text, encoding='utf-8')
-        return [node for node in ET.fromstring(text).iter('node') if node.attrib.get('package') == PACKAGE]
+        all_nodes = list(ET.fromstring(text).iter('node'))
+        # A known launcher ANR is infrastructure evidence, never an app-ANR waiver.
+        if any(node.attrib.get('package') == 'android' and node.attrib.get('text') == "Pixel Launcher isn't responding" for node in all_nodes):
+            (output / f'{stage}-launcher-anr.xml').write_text(text, encoding='utf-8')
+            close = next(node for node in all_nodes if node.attrib.get('resource-id') == 'android:id/aerr_close')
+            tap(close)
+            adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
+            return []
+        return [node for node in all_nodes if node.attrib.get('package') == PACKAGE]
 
     def wait_nodes(stage, predicate):
         deadline = time.monotonic() + 60
@@ -170,6 +178,10 @@ def main():
                 raise RuntimeError('Standard OS uninstall did not remove the identity')
             evidence['uninstall_passed'] = True
     finally:
+        try:
+            screenshot('final-state')
+        except subprocess.SubprocessError as error:
+            evidence['screenshot_error'] = str(error)
         if installed:
             try:
                 adb('uninstall', PACKAGE)

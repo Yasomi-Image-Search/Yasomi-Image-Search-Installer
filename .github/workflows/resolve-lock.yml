@@ -28,6 +28,9 @@ jobs:
         run: |
           cp Cargo.lock "$RUNNER_TEMP/installer-before-serde.lock"
           cargo update -p serde --precise 1.0.230
+          python scripts/guard_serde_lock.py --retain-triplet "$RUNNER_TEMP/installer-before-serde.lock" Cargo.lock
+          python scripts/guard_serde_lock.py "$RUNNER_TEMP/installer-before-serde.lock" Cargo.lock
+          cargo metadata --locked --format-version 1 > /dev/null
           python scripts/guard_serde_lock.py "$RUNNER_TEMP/installer-before-serde.lock" Cargo.lock
       - name: Resolve optional native accessibility dependencies without compilation
         run: cargo metadata --format-version 1 > /dev/null
