@@ -116,6 +116,10 @@ def main():
     def launch(stage):
         adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
         current = wait_nodes(stage, lambda items: 'Hybrid Search' in ' '.join(map(label, items)) and any(provider in ' '.join(map(label, items)) for provider in PROVIDERS))
+        focus = adb('shell', 'dumpsys', 'window', 'windows')
+        (output / f'{stage}-window.txt').write_text(focus, encoding='utf-8')
+        if not any(PACKAGE + '/' in line and ('mCurrentFocus=' in line or 'mFocusedApp=' in line) for line in focus.splitlines()):
+            raise RuntimeError('Native catalog exists without the release activity in foreground')
         if not adb('shell', 'pidof', PACKAGE).strip():
             raise RuntimeError('Release process exited after native catalog startup')
         screenshot(stage)

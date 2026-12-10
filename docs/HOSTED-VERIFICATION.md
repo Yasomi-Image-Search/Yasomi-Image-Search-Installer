@@ -70,3 +70,17 @@ Older successful Rust Windows47517166405, Rust Linux47517806528, Flutter Linux47
 Rust uses its stated software renderer; Flutter uses the default Windows renderer and includes three 350 ms screenshot settle waits. Elapsed time includes those waits and variable public-network latency. CPU/working set are sampled; startup-to-visible-paint, GPU memory and energy are unavailable. A failed attempt remains failed even if a later separate attempt succeeds. No speed ratio is inferred from differing capture overhead or one sequential run.
 
 Final current-source packages and this comparison remain deferred until the remaining client changes stabilize. Source/run/hash artifacts are authoritative; older successful checkpoints cannot stand in for later features.
+
+## Android release signing and OS proof
+
+Mobile producer `2b26ef4e45705ac3899c2e2d3b64598235eeed0b`, successful run48561124608, supplies four release APKs and one AAB. Central inspection in [48635713460](https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48635713460) found no APK/JAR signatures or public certificate fingerprints: these originals are unsigned. The producer's emulator integration targets are Debug APKs; their success does not establish that the exact release APKs launch.
+
+The separate hosted `android-release-qa.yml` functional checkpoint gate retains the original bytes and uses temporary, payload-identical aligned copies signed by an ephemeral one-day test key. It checks non-debuggable identity, standard OS universal installation, foreground native-catalog startup, saved-preference restart, matching device-ABI split upgrade with data preservation, and uninstall. Key material and signed copies are never uploaded. APK/AAB cryptographic evidence describes originals separately from test-copy certificate hashes. ARM runtime and direct AAB installation are not claimed on the x86_64 emulator. The same gate is required after curated Android candidate production in `package.yml`.
+
+The first attempt installed the universal copy but failed its UI/native-catalog assertion behind a recorded Pixel Launcher ANR. Its exact XML/logcat and unchanged-original hashes are preserved. Recovery may close only that positively identified unrelated launcher dialog; a Yasomi ANR/crash is never dismissed or counted as success. Until a complete later run passes, release startup/upgrade remains pending.
+
+## Curated dependency policy
+
+Final source qualification requires serde/serde_core/serde_derive1.0.230 or newer, serde_json1.0.157 or newer, and pin-project-lite0.2.19 or newer. The Serde229 withdrawal concerns MSRV metadata and is not described as a new vulnerability. Earlier functional checkpoints remain evidence for their exact sources, independently of this final policy.
+
+Hosted resolver [48637010515](https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48637010515) generated the Installer's three-package-only229→230 update and passed `cargo metadata --locked`. The initial strict guard correctly rejected an unrelated bindgen0.73.2 dependency-edge change. The correction retains exactly the existing non-Serde graph; restoration is restricted to that identified baseline edge and all other unexpected resolver changes fail. Full native/audit checks on the resulting lock remain required.

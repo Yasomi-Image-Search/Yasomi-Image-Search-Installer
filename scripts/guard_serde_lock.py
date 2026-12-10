@@ -8,6 +8,20 @@ import tomllib
 def retain_reviewed_triplet(before_text, generated_text):
     """Keep the old graph; take only the three resolved registry package blocks."""
     allowed = {'serde', 'serde_core', 'serde_derive'}
+    before_packages = tomllib.loads(before_text)['package']
+    generated_packages = tomllib.loads(generated_text)['package']
+    old = {(p['name'], p['version'], p.get('source')): p for p in before_packages if p['name'] not in allowed}
+    new = {(p['name'], p['version'], p.get('source')): p for p in generated_packages if p['name'] not in allowed}
+    if old.keys() != new.keys():
+        raise ValueError('Unreviewed resolver package delta')
+    for key in old:
+        if old[key] == new[key]:
+            continue
+        expected = dict(old[key])
+        expected['dependencies'] = [dependency.replace('syn 3.0.10', 'syn 2.0.119') for dependency in expected.get('dependencies', [])]
+        if key != ('bindgen', '0.73.2', 'registry+https://github.com/rust-lang/crates.io-index') or new[key] != expected:
+            raise ValueError('Unreviewed resolver edge delta')
+        print('Preserving reviewed baseline bindgen 0.73.2 edge to syn 3.0.10')
     generated = {}
     for block in re.findall(r'\[\[package\]\]\n.*?(?=\n\[\[package\]\]|\Z)', generated_text, re.S):
         package = tomllib.loads(block)['package'][0]
