@@ -45,7 +45,7 @@ def review(inventory, tree):
     return {'scope': 'selected normal/build release dependency graph; not runtime linkage',
             'features': 'Cargo default features, matching the recorded release build recipe',
             'selected_package_count': len(selected), 'missing_inventory_records': missing,
-            'selected_identities': [{key: record.get(key) for key in ('package_id', 'name', 'version', 'source', 'manifest_path', 'packaged_vcs')} for record in selected.values()],
+            'selected_identities': [{key: record.get(key) for key in ('package_id', 'name', 'version', 'source', 'manifest_path', 'packaged_vcs', 'notice_directory', 'notice_sha256')} for record in selected.values()],
             'unresolved_selected': [record for record in unresolved if record.get('package_id') in selected],
             'unresolved_nonselected': [record for record in unresolved if record.get('package_id') not in selected]}
 

@@ -8,6 +8,24 @@ from license_inventory import collect
 
 
 class LicenseInventoryTests(unittest.TestCase):
+    def test_same_name_version_different_sources_keep_distinct_notice_bytes(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = pathlib.Path(name)
+            packages = []
+            for commit in ('a' * 40, 'b' * 40):
+                crate = root / commit
+                crate.mkdir()
+                (crate / 'LICENSE').write_text('Exact notice for ' + commit, encoding='utf-8')
+                packages.append(dict(id='git#' + commit, name='shared', version='1.0.0', source='git+https://example.invalid/source#' + commit, manifest_path=str(crate / 'Cargo.toml')))
+            with patch('license_inventory.subprocess.check_output', return_value=json.dumps({'packages': packages})):
+                collect(root / 'out')
+            records = json.loads((root / 'out/inventory.json').read_text(encoding='utf-8'))
+            self.assertEqual(len({record['notice_directory'] for record in records}), 2)
+            for record in records:
+                data = (root / 'out' / record['notice_directory'] / 'LICENSE').read_bytes()
+                self.assertEqual(data.decode(), 'Exact notice for ' + record['package_id'].split('#')[1])
+                self.assertEqual(record['notice_sha256']['LICENSE'], hashlib.sha256(data).hexdigest())
+
     def test_reviewed_notice_requires_exact_registry_version_vcs_and_hash(self):
         with tempfile.TemporaryDirectory() as name:
             root = pathlib.Path(name)

@@ -9,6 +9,7 @@ import json
 import pathlib
 import shutil
 import subprocess
+from collections import Counter
 
 SUPPLEMENT_ROOT = pathlib.Path(__file__).resolve().parents[1] / 'assets/dependency-notices'
 
@@ -27,9 +28,9 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
     supplement_manifest = SUPPLEMENT_ROOT / 'manifest.json'
     supplements = json.loads(supplement_manifest.read_text(encoding='utf-8-sig'))['packages'] if supplement_manifest.exists() else []
     inventory = []
-    for package in metadata['packages']:
-        if resolved is not None and package['id'] not in resolved:
-            continue
+    packages = [package for package in metadata['packages'] if resolved is None or package['id'] in resolved]
+    counts = Counter((package['name'], package['version']) for package in packages)
+    for package in packages:
         source = pathlib.Path(package['manifest_path']).parent
         files = set()
         if package.get('license_file'):
@@ -45,7 +46,10 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
         primary_files = set(files)
         # Embedded SDKs can have independent notices in addition to the crate's license.
         files.update(p for p in source.rglob('*') if p.is_file() and not p.is_symlink() and p.name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING', 'NOTICE', 'COPYRIGHT')))
-        destination = output / f'{package["name"]}-{package["version"]}'
+        directory = f'{package["name"]}-{package["version"]}'
+        if counts[(package['name'], package['version'])] > 1:
+            directory += '-' + hashlib.sha256(package['id'].encode('utf-8')).hexdigest()[:16]
+        destination = output / directory
         copied = []
         primary_notice = False
         for path in sorted(files):
@@ -92,6 +96,8 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
                 record.setdefault('supplemental_notice_sources', []).append(dict(notice, vcs_revision=supplement['vcs_revision']))
                 primary_notice = True
         record['manual_review_required'] = not primary_notice
+        record['notice_directory'] = directory
+        record['notice_sha256'] = {name: hashlib.sha256((destination / name).read_bytes()).hexdigest() for name in copied}
         inventory.append(record)
     (output / 'inventory.json').write_text(json.dumps(inventory, indent=2), encoding='utf-8')
     (output / 'README.txt').write_text(
