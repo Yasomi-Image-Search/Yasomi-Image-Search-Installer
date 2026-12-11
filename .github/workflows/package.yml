@@ -97,6 +97,7 @@ jobs:
             fi
             python scripts/license_inventory.py "$notice_dir" --manifest-path "$CLIENT_MANIFEST" --target "$target"
             cargo tree --locked --manifest-path "$CLIENT_MANIFEST" --target "$target" --edges normal,build --prefix none --format '{p}' > "$notice_dir/release-tree.txt"
+            python scripts/selected_notices.py "$notice_dir" "$target"
             (cd "$CLIENT_RUST_SOURCE" && cargo cyclonedx --all --format json --target "$target" --spec-version 1.6 --override-filename "$sbom_name")
             cp "$CLIENT_RUST_SOURCE/$sbom_name.json" collected/bundle/
           done
@@ -219,6 +220,7 @@ jobs:
             collected/origin.json
             collected/bundle/native-dependency-notices/**/inventory.json
             collected/bundle/native-dependency-notices/**/release-tree.txt
+            collected/bundle/native-dependency-notices/**/selected-release-notices.json
             candidate-msix/msix-assets.json
           if-no-files-found: warn
   android-release-os:

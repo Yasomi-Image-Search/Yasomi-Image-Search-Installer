@@ -58,6 +58,7 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
             copied.append(relative.as_posix())
             primary_notice |= path in primary_files
         record = {'name': package['name'], 'version': package['version'],
+                          'package_id': package['id'], 'manifest_path': package['manifest_path'],
                           'license': package.get('license'), 'source': package.get('source'),
                           'repository': package.get('repository'),
                           'notices': copied}

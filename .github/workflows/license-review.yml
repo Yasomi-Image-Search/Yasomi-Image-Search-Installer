@@ -1,17 +1,14 @@
 name: Review exact desktop source license notices
 on:
-  push:
-    branches: [actions-package-qa]
-    paths: [.github/workflows/license-review.yml, scripts/license_inventory.py]
   workflow_dispatch:
     inputs:
       rust_commit:
         description: Exact Rust desktop source SHA
-        default: 40226c85915448ee24e669e32750251e824f870c
+        required: true
         type: string
       flutter_commit:
         description: Exact Flutter desktop source SHA
-        default: fc54636620d383dfebdcfbb9171ddb50796c95a3
+        required: true
         type: string
 permissions:
   contents: read
@@ -24,8 +21,8 @@ jobs:
         edition: [rust, flutter]
     env:
       EDITION: ${{ matrix.edition }}
-      RUST_SHA: ${{ inputs.rust_commit || '40226c85915448ee24e669e32750251e824f870c' }}
-      FLUTTER_SHA: ${{ inputs.flutter_commit || 'fc54636620d383dfebdcfbb9171ddb50796c95a3' }}
+      RUST_SHA: ${{ inputs.rust_commit }}
+      FLUTTER_SHA: ${{ inputs.flutter_commit }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - name: Resolve notices from exact corresponding source without building applications
@@ -44,6 +41,10 @@ jobs:
           python scripts/license_inventory.py review/linux --manifest-path "$CLIENT_MANIFEST" --target x86_64-unknown-linux-gnu
           cargo tree --locked --manifest-path "$CLIENT_MANIFEST" --target x86_64-pc-windows-msvc --edges normal,build --prefix none --format '{p}' > review/windows-release-tree.txt
           cargo tree --locked --manifest-path "$CLIENT_MANIFEST" --target x86_64-unknown-linux-gnu --edges normal,build --prefix none --format '{p}' > review/linux-release-tree.txt
+          cp review/windows-release-tree.txt review/windows/release-tree.txt
+          cp review/linux-release-tree.txt review/linux/release-tree.txt
+          python scripts/selected_notices.py review/windows x86_64-pc-windows-msvc
+          python scripts/selected_notices.py review/linux x86_64-unknown-linux-gnu
           cp -a collected/bundle review/project-notices
           python - <<'PY'
           import json, pathlib

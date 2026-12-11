@@ -21,7 +21,7 @@ class LicenseInventoryTests(unittest.TestCase):
             (supplements / 'MIT.txt').write_bytes(notice)
             manifest = {'packages': [{'name': 'fixture', 'version': '1.0.0', 'repository': 'https://example.invalid/project', 'vcs_revision': 'a' * 40, 'notices': [{'file': 'MIT.txt', 'sha256': hashlib.sha256(notice).hexdigest(), 'source_url': 'https://example.invalid/pinned/LICENSE'}]}]}
             (supplements / 'manifest.json').write_text(json.dumps(manifest))
-            metadata = {'packages': [{'name': 'fixture', 'version': '1.0.0', 'manifest_path': str(crate / 'Cargo.toml'), 'repository': 'https://example.invalid/project', 'source': 'registry+https://github.com/rust-lang/crates.io-index'}]}
+            metadata = {'packages': [{'id': 'registry#fixture@1.0.0', 'name': 'fixture', 'version': '1.0.0', 'manifest_path': str(crate / 'Cargo.toml'), 'repository': 'https://example.invalid/project', 'source': 'registry+https://github.com/rust-lang/crates.io-index'}]}
             with patch('license_inventory.SUPPLEMENT_ROOT', supplements), patch('license_inventory.subprocess.check_output', return_value=json.dumps(metadata)):
                 collect(root / 'valid')
                 record = json.loads((root / 'valid/inventory.json').read_text())[0]
@@ -63,7 +63,7 @@ class LicenseInventoryTests(unittest.TestCase):
             (crate / 'LICENSE-MIT').write_text('packaged notice', encoding='utf-8')
             (crate / '.cargo_vcs_info.json').write_text(json.dumps({'git': {'sha1': 'a' * 40}, 'path_in_vcs': 'crate'}), encoding='utf-8')
             (root / 'outside').write_text('not a crate notice', encoding='utf-8')
-            metadata = {'packages': [{'name': 'fixture', 'version': '1.0.0', 'manifest_path': str(crate / 'Cargo.toml'),
+            metadata = {'packages': [{'id': 'registry#fixture@1.0.0', 'name': 'fixture', 'version': '1.0.0', 'manifest_path': str(crate / 'Cargo.toml'),
                                       'license': 'MIT', 'source': 'fixture', 'repository': 'https://example.invalid/project', 'license_file': '../outside'}]}
             with patch('license_inventory.subprocess.check_output', return_value=json.dumps(metadata)):
                 collect(root / 'out')
