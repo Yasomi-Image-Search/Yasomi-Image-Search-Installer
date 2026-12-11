@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from dependency_policy import MINIMUMS
 
 
 class ComparisonAttemptTests(unittest.TestCase):
@@ -14,7 +15,8 @@ class ComparisonAttemptTests(unittest.TestCase):
             for name in ('rust-source/Cargo.lock', 'flutter-source/rust/Cargo.lock'):
                 lock = root / name
                 lock.parent.mkdir(parents=True)
-                lock.write_text('[[package]]\nname="yasomi-engine"\nversion="0.1.0"\nsource="git+https://example.invalid/engine#' + 'a' * 40 + '"\n', encoding='utf-8')
+                minimums = ''.join(f'[[package]]\nname="{package}"\nversion="{".".join(map(str, version))}"\n' for package, version in MINIMUMS.items())
+                lock.write_text(minimums + '[[package]]\nname="yasomi-engine"\nversion="0.1.0"\nsource="git+https://example.invalid/engine#' + 'a' * 40 + '"\n', encoding='utf-8')
             environment = dict(os.environ, GITHUB_ACTIONS='true', GITHUB_RUN_ID='123', GITHUB_RUN_ATTEMPT='2', RUST_OUTCOME='failure', FLUTTER_OUTCOME='success')
             script = pathlib.Path(__file__).with_name('actions_compare_results.py').resolve()
             result = subprocess.run([sys.executable, str(script)], cwd=root, env=environment, capture_output=True)

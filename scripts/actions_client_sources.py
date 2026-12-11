@@ -7,6 +7,7 @@ import stat
 import sys
 import tomllib
 import zipfile
+from dependency_policy import validate
 
 if os.environ.get('GITHUB_ACTIONS') != 'true':
     raise SystemExit('Source qualification runs only on GitHub Actions')
@@ -33,17 +34,8 @@ manifest = source / ('Cargo.toml' if edition == 'rust' else 'rust/Cargo.toml')
 lock = manifest.with_name('Cargo.lock')
 if not manifest.is_file() or not lock.is_file() or not (source / 'LICENSE').is_file():
     raise ValueError('Exact client manifest, lock and license are required')
-minimums = {'serde_json': (1, 0, 157), 'pin-project-lite': (0, 2, 19),
-            'serde': (1, 0, 230), 'serde_core': (1, 0, 230), 'serde_derive': (1, 0, 230)}
 packages = tomllib.loads(lock.read_text(encoding='utf-8'))['package']
-if minimums.keys() - {package['name'] for package in packages}:
-    raise ValueError('Client lock is missing a required reviewed dependency')
-for package in packages:
-    if package['name'] not in minimums:
-        continue
-    version = package['version']
-    if not re.fullmatch(r'\d+\.\d+\.\d+', version) or tuple(map(int, version.split('.'))) < minimums[package['name']]:
-        raise ValueError(f"Client lock needs the reviewed dependency minimum for {package['name']}")
+validate(packages)
 shutil.copyfile(source / 'LICENSE', root / 'bundle/CLIENT-LICENSE')
 font_license = source / 'assets/fonts/OFL.txt'
 if font_license.is_file():

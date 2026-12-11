@@ -4,6 +4,8 @@ import os
 import pathlib
 import sys
 import tomllib
+from dependency_policy import validate
+from comparison_metrics import WORKLOAD, validate as validate_metrics
 
 if os.environ.get('GITHUB_ACTIONS') != 'true':
     raise SystemExit('Release comparison runs only on GitHub Actions')
@@ -11,6 +13,7 @@ if os.environ.get('GITHUB_ACTIONS') != 'true':
 
 def engine(lock):
     data = tomllib.loads(pathlib.Path(lock).read_text(encoding='utf-8'))
+    validate(data['package'])
     matches = [p['source'].rsplit('#', 1)[-1] for p in data['package'] if p['name'] == 'yasomi-engine']
     if len(matches) != 1 or len(matches[0]) != 40:
         raise ValueError('Expected exactly one pinned shared engine revision')
@@ -49,11 +52,13 @@ for field in ('success', 'controller_workflow', 'favorite_persisted', 'collectio
         raise ValueError(f'Flutter full workflow did not satisfy {field}')
 if 'Openverse moon' not in native['workload'] or 'Openverse moon' not in flutter['application']['workload']:
     raise ValueError('Release measurements do not identify the common query workload')
+common = {name: validate_metrics(report) for name, report in [('rust', native), ('flutter', flutter)]}
 result = {
-    'schema': 1, 'engine_commit': native_engine,
+    'schema': 2, 'engine_commit': native_engine, 'workload_id': WORKLOAD,
     'workload': 'Openverse moon, safe search, first page 20, thumbnail/viewer/favorite/collection/permitted download/backup restore/history',
     'rust_source': native_origin, 'flutter_source': flutter_origin,
-    'measurements': {name: {key: value[key] for key in ('renderer', 'total_workload_ms', 'sampled_peak_working_set_bytes', 'sampled_cpu_ms', 'application')} for name, value in [('rust', native), ('flutter', flutter)]},
+    'common_measurement_points': common,
+    'measurements': {name: {key: value.get(key) for key in ('renderer', 'metric_schema_version', 'workload_id', 'metric_definitions', 'os_window_handle_ready_ms', 'total_workload_ms', 'sampled_peak_working_set_bytes', 'sampled_cpu_ms', 'application', 'caveats')} for name, value in [('rust', native), ('flutter', flutter)]},
     'caveats': [
         'One sequential run of each release on the same hosted Windows VM, not a statistical benchmark.',
         'Both processes use their production controllers and isolated QA storage; each process must finish its full workflow.',
@@ -62,7 +67,9 @@ result = {
         'Explicit screenshot/UI settle waits are included. Total workflow time is not pure computation or first-paint time.',
         'Flutter includes three 350 ms screenshot settle waits; its elapsed total is not adjusted to imply equivalent capture overhead.',
         'OS window-handle readiness may be unavailable for hidden Flutter startup. It is not a first-visible-frame measurement.',
-        'CPU/working set are sampled every 20 ms. GPU memory and energy consumption are not measured.',
+        'Common response-ready and encoded-thumbnail-byte arrival fields use schema2 definitions. Legacy thumbnail fields are retained raw and are never compared as common points.',
+        'Native event-loop startup begins at app::run entry and excludes the OS loader. Outer window readiness begins at process launch. Neither is first paint.',
+        'Working set is observed approximately every 20 ms; exact CPU/clock boundaries are retained in each wrapper definition. GPU memory and energy consumption are not measured.',
         'No overall speed ranking is inferred from this single run.',
     ],
 }
