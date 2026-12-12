@@ -69,9 +69,9 @@ def collect(output: pathlib.Path, manifest_path=None, target=None, host=None):
             if not path.resolve().is_relative_to(source.resolve()):
                 continue
             relative = path.relative_to(source)
-            target = destination / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, target)
+            notice_target = destination / relative
+            notice_target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, notice_target)
             copied.append(relative.as_posix())
             primary_notice |= path in primary_files
         record = {'name': package['name'], 'version': package['version'],
@@ -102,9 +102,9 @@ def collect(output: pathlib.Path, manifest_path=None, target=None, host=None):
                 if hashlib.sha256(path.read_bytes()).hexdigest() != notice['sha256']:
                     raise ValueError('Reviewed upstream notice checksum mismatch')
                 relative = pathlib.Path('reviewed-upstream') / path.name
-                target = destination / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(path, target)
+                notice_target = destination / relative
+                notice_target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, notice_target)
                 copied.append(relative.as_posix())
                 record.setdefault('supplemental_notice_sources', []).append(dict(notice, vcs_revision=supplement['vcs_revision']))
                 primary_notice = True
