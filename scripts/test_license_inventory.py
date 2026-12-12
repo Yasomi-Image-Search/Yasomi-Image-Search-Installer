@@ -5,9 +5,31 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from license_inventory import collect
+from selected_notices import review
 
 
 class LicenseInventoryTests(unittest.TestCase):
+    def test_target_host_union_retains_host_build_deps_and_deduplicates_identity(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = pathlib.Path(name)
+            packages = []
+            for package in ('target-package', 'host-build-package', 'optional-package'):
+                crate = root / package
+                crate.mkdir()
+                if package != 'optional-package':
+                    (crate / 'LICENSE').write_text('Original full notice for ' + package, encoding='utf-8')
+                packages.append(dict(id=package, name=package, version='1.0.0', manifest_path=str(crate / 'Cargo.toml'), source='registry+https://github.com/rust-lang/crates.io-index'))
+            target_metadata = dict(packages=packages, resolve=dict(nodes=[dict(id='target-package')]))
+            host_metadata = dict(packages=packages, resolve=dict(nodes=[dict(id=package['id']) for package in packages]))
+            with patch('license_inventory.subprocess.check_output', side_effect=[json.dumps(target_metadata), json.dumps(host_metadata)]):
+                collect(root / 'out', target='aarch64-linux-android', host='x86_64-unknown-linux-gnu')
+            records = json.loads((root / 'out/inventory.json').read_text(encoding='utf-8'))
+            self.assertEqual(len(records), 3)
+            report = review(records, 'target-package v1.0.0\nhost-build-package v1.0.0\n')
+            self.assertFalse(report['unresolved_selected'])
+            self.assertFalse(report['missing_inventory_records'])
+            self.assertEqual([record['name'] for record in report['unresolved_nonselected']], ['optional-package'])
+
     def test_same_name_version_different_sources_keep_distinct_notice_bytes(self):
         with tempfile.TemporaryDirectory() as name:
             root = pathlib.Path(name)
@@ -67,7 +89,7 @@ class LicenseInventoryTests(unittest.TestCase):
                 packages.append(dict(id=package, name=package, version='1.0.0', manifest_path=str(crate / 'Cargo.toml'), license='MIT'))
             metadata = dict(packages=packages, resolve=dict(nodes=[dict(id='windows-package')]))
             with patch('license_inventory.subprocess.check_output', return_value=json.dumps(metadata)) as command:
-                collect(root / 'out', root / 'Cargo.toml', 'x86_64-pc-windows-msvc')
+                collect(root / 'out', root / 'Cargo.toml', 'x86_64-pc-windows-msvc', host='x86_64-pc-windows-msvc')
                 self.assertIn('--filter-platform', command.call_args.args[0])
                 self.assertIn(str((root / 'Cargo.toml').resolve()), command.call_args.args[0])
             self.assertTrue((root / 'out/windows-package-1.0.0/LICENSE').exists())

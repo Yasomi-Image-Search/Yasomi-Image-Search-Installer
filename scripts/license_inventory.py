@@ -14,7 +14,7 @@ from collections import Counter
 SUPPLEMENT_ROOT = pathlib.Path(__file__).resolve().parents[1] / 'assets/dependency-notices'
 
 
-def collect(output: pathlib.Path, manifest_path=None, target=None):
+def collect(output: pathlib.Path, manifest_path=None, target=None, host=None):
     if output.exists():
         raise ValueError('License inventory destination must be new')
     command = ['cargo', 'metadata', '--locked', '--format-version', '1']
@@ -24,11 +24,24 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
         command.extend(['--filter-platform', target])
     metadata = json.loads(subprocess.check_output(command, text=True, encoding='utf-8'))
     resolved = {node['id'] for node in metadata.get('resolve', {}).get('nodes', [])} if target else None
+    packages_by_id = {package['id']: package for package in metadata['packages']}
+    if target:
+        if host is None:
+            details = subprocess.check_output(['rustc', '-vV'], text=True, encoding='utf-8')
+            host = next((line[6:].strip() for line in details.splitlines() if line.startswith('host: ')), None)
+        if not host:
+            raise ValueError('Missing actual Rust build-host identity')
+        if host != target:
+            host_command = command.copy()
+            host_command[-1] = host
+            host_metadata = json.loads(subprocess.check_output(host_command, text=True, encoding='utf-8'))
+            packages_by_id.update({package['id']: package for package in host_metadata['packages']})
+            resolved.update(node['id'] for node in host_metadata.get('resolve', {}).get('nodes', []))
     output.mkdir(parents=True)
     supplement_manifest = SUPPLEMENT_ROOT / 'manifest.json'
     supplements = json.loads(supplement_manifest.read_text(encoding='utf-8-sig'))['packages'] if supplement_manifest.exists() else []
     inventory = []
-    packages = [package for package in metadata['packages'] if resolved is None or package['id'] in resolved]
+    packages = [package for package in packages_by_id.values() if resolved is None or package['id'] in resolved]
     counts = Counter((package['name'], package['version']) for package in packages)
     for package in packages:
         source = pathlib.Path(package['manifest_path']).parent
@@ -100,8 +113,11 @@ def collect(output: pathlib.Path, manifest_path=None, target=None):
         record['notice_sha256'] = {name: hashlib.sha256((destination / name).read_bytes()).hexdigest() for name in copied}
         inventory.append(record)
     (output / 'inventory.json').write_text(json.dumps(inventory, indent=2), encoding='utf-8')
+    scope = 'Union of target and actual-host resolved graphs' if target else 'Unfiltered all-platform resolved graph'
+    (output / 'graph-scope.json').write_text(json.dumps({'requested_target': target, 'actual_build_host': host,
+        'scope': scope + '; selected normal/build release tree is checked separately; no runtime linkage assertion'}, indent=2), encoding='utf-8')
     (output / 'README.txt').write_text(
-        "Scope: Cargo's resolved target build/test/runtime dependency graph; this is not an assertion that every package is linked into the shipped runtime.\n"
+        "Scope: Cargo's target and actual-host resolved build/test/runtime graphs; this is not an assertion that every package is linked into the shipped runtime. See graph-scope.json.\n"
         "Original crate and embedded SDK notices are preserved. Reviewed upstream supplements require an exact registry name/version/repository/VCS match and file checksum.\n"
         "Missing crate-level records remain explicitly marked in inventory.json. Normal/build release dependency trees accompany hosted review evidence.\n",
         encoding='utf-8')

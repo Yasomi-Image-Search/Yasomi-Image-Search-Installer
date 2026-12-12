@@ -14,15 +14,21 @@ permissions:
   contents: read
 jobs:
   notices:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
         edition: [rust, flutter]
+        os: [windows-latest, ubuntu-24.04]
     env:
       EDITION: ${{ matrix.edition }}
       RUST_SHA: ${{ inputs.rust_commit }}
       FLUTTER_SHA: ${{ inputs.flutter_commit }}
+      REVIEW_TARGET: ${{ matrix.os == 'windows-latest' && 'x86_64-pc-windows-msvc' || 'x86_64-unknown-linux-gnu' }}
+      REVIEW_LABEL: ${{ matrix.os == 'windows-latest' && 'windows' || 'linux' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - name: Resolve notices from exact corresponding source without building applications
@@ -37,25 +43,20 @@ jobs:
           printf '%s\n' "$repo@$sha" > collected/bundle/source-provenance.txt
       - name: Preserve target-specific full texts and identify missing records
         run: |
-          python scripts/license_inventory.py review/windows --manifest-path "$CLIENT_MANIFEST" --target x86_64-pc-windows-msvc
-          python scripts/license_inventory.py review/linux --manifest-path "$CLIENT_MANIFEST" --target x86_64-unknown-linux-gnu
-          cargo tree --locked --manifest-path "$CLIENT_MANIFEST" --target x86_64-pc-windows-msvc --edges normal,build --prefix none --format '{p}' > review/windows-release-tree.txt
-          cargo tree --locked --manifest-path "$CLIENT_MANIFEST" --target x86_64-unknown-linux-gnu --edges normal,build --prefix none --format '{p}' > review/linux-release-tree.txt
-          cp review/windows-release-tree.txt review/windows/release-tree.txt
-          cp review/linux-release-tree.txt review/linux/release-tree.txt
-          python scripts/selected_notices.py review/windows x86_64-pc-windows-msvc
-          python scripts/selected_notices.py review/linux x86_64-unknown-linux-gnu
+          python scripts/license_inventory.py "review/$REVIEW_LABEL" --manifest-path "$CLIENT_MANIFEST" --target "$REVIEW_TARGET"
+          cargo tree --locked --manifest-path "$CLIENT_MANIFEST" --target "$REVIEW_TARGET" --edges normal,build --prefix none --format '{p}' > "review/$REVIEW_LABEL/release-tree.txt"
+          python scripts/selected_notices.py "review/$REVIEW_LABEL" "$REVIEW_TARGET"
           cp -a collected/bundle review/project-notices
           python - <<'PY'
-          import json, pathlib
-          for target in ('windows', 'linux'):
-              records = json.loads(pathlib.Path(f'review/{target}/inventory.json').read_text())
-              missing = [record for record in records if record['manual_review_required']]
-              print(target, json.dumps(missing, indent=2))
+          import json, os, pathlib
+          target = os.environ['REVIEW_LABEL']
+          records = json.loads(pathlib.Path(f'review/{target}/inventory.json').read_text())
+          missing = [record for record in records if record['manual_review_required']]
+          print(target, json.dumps(missing, indent=2))
           PY
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: exact-client-license-review-${{ matrix.edition }}
+          name: exact-client-license-review-${{ matrix.edition }}-${{ runner.os }}
           path: review/
           if-no-files-found: warn

@@ -221,6 +221,7 @@ jobs:
             collected/bundle/native-dependency-notices/**/inventory.json
             collected/bundle/native-dependency-notices/**/release-tree.txt
             collected/bundle/native-dependency-notices/**/selected-release-notices.json
+            collected/bundle/native-dependency-notices/**/graph-scope.json
             candidate-msix/msix-assets.json
           if-no-files-found: warn
   android-release-os:
