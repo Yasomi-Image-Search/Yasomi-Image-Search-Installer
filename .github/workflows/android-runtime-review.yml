@@ -1,0 +1,56 @@
+name: Inspect exact Android runtime notices
+on:
+  push:
+    branches: [actions-package-qa]
+    paths: [.github/workflows/android-runtime-review.yml, scripts/runtime_notices.py, scripts/android_runtime_review.py, scripts/test_runtime_notices.py, scripts/test_android_runtime_review.py]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Exact trusted Mobile producer run containing runtime inputs
+        required: true
+        type: string
+      commit:
+        description: Full corresponding Mobile source SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLIENT_RUN: ${{ inputs.run_id }}
+      CLIENT_SHA: ${{ inputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Test bounded notice readers and provenance checks
+        run: python -m unittest discover -s scripts -p 'test_*runtime*.py'
+      - name: Collect exact runtime inputs for inspection only
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          [[ "$CLIENT_RUN" =~ ^[0-9]+$ ]]
+          [[ "$CLIENT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/Yasomi-Image-Search/Yasomi-Image-Search-Mobile-Dart/actions/runs/$CLIENT_RUN" > producer.json
+          python - <<'PY'
+          import json, os
+          producer = json.load(open('producer.json'))
+          if producer['head_sha'] != os.environ['CLIENT_SHA'] or producer['event'] not in ('push', 'workflow_dispatch'):
+              raise ValueError('Require exact trusted producer source; PR inputs are not accepted')
+          # A failed later runtime check does not prevent read-only artifact inspection.
+          print('Inspection only; producer status:', producer['status'], producer['conclusion'])
+          PY
+          gh run download "$CLIENT_RUN" --repo Yasomi-Image-Search/Yasomi-Image-Search-Mobile-Dart --name android-runtime-compliance --dir runtime-input
+      - name: Verify originals and retain full original notice texts
+        if: github.event_name == 'workflow_dispatch'
+        run: python scripts/android_runtime_review.py runtime-input review "$CLIENT_SHA"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          name: android-runtime-notice-inspection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            review/
+            producer.json
+          if-no-files-found: warn
