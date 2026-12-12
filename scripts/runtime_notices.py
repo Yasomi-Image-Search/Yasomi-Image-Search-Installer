@@ -73,12 +73,35 @@ def archive_notices(path):
     return found
 
 
-def pom_licenses(path):
+def pom_root(path):
     with path.open('rb') as stream:
         data = stream.read(2 * 1024**2 + 1)
-    if len(data) > 2 * 1024**2 or b'<!DOCTYPE' in data.upper() or b'<!ENTITY' in data.upper():
+    if len(data) > 2 * 1024**2:
         raise ValueError('Unsafe or excessively large runtime POM')
-    root = ET.fromstring(data)
+    try:
+        text = data.decode('utf-8-sig')
+    except UnicodeError as error:
+        raise ValueError('Runtime POM must be reviewed UTF-8 XML') from error
+    declaration = re.match(r'\s*<\?xml\s+[^?]*encoding\s*=\s*[\"\x27]([^\"\x27]+)', text, re.I)
+    if '\x00' in text or (declaration and declaration[1].upper().replace('-', '') not in ('UTF8', 'ASCII', 'USASCII')):
+        raise ValueError('Runtime POM must be reviewed UTF-8 XML')
+    if '<!DOCTYPE' in text.upper() or '<!ENTITY' in text.upper():
+        raise ValueError('Unsafe runtime POM DTD or entity declaration')
+    return ET.fromstring(text)
+
+
+def pom_parent(path):
+    parent = pom_root(path).find('{*}parent')
+    if parent is None:
+        return None
+    result = {key: (parent.findtext('{*}' + key) or '').strip() for key in ('groupId', 'artifactId', 'version')}
+    if not all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', value) for value in result.values()):
+        raise ValueError('Parent POM identity is incomplete or requires unresolved properties')
+    return result
+
+
+def pom_licenses(path):
+    root = pom_root(path)
     return [{'name': (license.findtext('{*}name') or '').strip(),
              'url': (license.findtext('{*}url') or '').strip()}
             for license in root.findall('{*}licenses/{*}license')]

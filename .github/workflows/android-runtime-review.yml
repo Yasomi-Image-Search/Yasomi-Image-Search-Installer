@@ -2,7 +2,7 @@ name: Inspect exact Android runtime notices
 on:
   push:
     branches: [actions-package-qa]
-    paths: [.github/workflows/android-runtime-review.yml, scripts/runtime_notices.py, scripts/android_runtime_review.py, scripts/test_runtime_notices.py, scripts/test_android_runtime_review.py]
+    paths: [.github/workflows/android-runtime-review.yml, scripts/runtime_notices.py, scripts/android_runtime_review.py, scripts/runtime_supplements.py, scripts/test_runtime_notices.py, scripts/test_android_runtime_review.py, scripts/test_runtime_supplements.py]
   workflow_dispatch:
     inputs:
       run_id:
@@ -46,6 +46,9 @@ jobs:
       - name: Verify originals and retain full original notice texts
         if: github.event_name == 'workflow_dispatch'
         run: python scripts/android_runtime_review.py runtime-input review "$CLIENT_SHA"
+      - name: Resolve exact publisher-declared parent and engine license texts
+        if: github.event_name == 'workflow_dispatch'
+        run: python scripts/runtime_supplements.py review
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always() && github.event_name == 'workflow_dispatch'
         with:

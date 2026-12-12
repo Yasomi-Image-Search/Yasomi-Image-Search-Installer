@@ -9,6 +9,15 @@ from runtime_notices import archive_notices, pom_licenses, retained_file
 
 
 class RuntimeNoticesTests(unittest.TestCase):
+    def test_utf16_internal_entities_cannot_bypass_the_dtd_guard(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = pathlib.Path(name) / 'selected.pom'
+            xml = '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE project [<!ENTITY injected "not permitted">]><project><name>&injected;</name></project>'
+            for encoding in ('utf-16', 'utf-16-le', 'utf-16-be'):
+                path.write_bytes(xml.encode(encoding))
+                with self.assertRaisesRegex(ValueError, 'UTF-8'):
+                    pom_licenses(path)
+
     def test_pom_read_is_bounded_before_allocating_the_entire_input(self):
         path = MagicMock()
         stream = path.open.return_value.__enter__.return_value
