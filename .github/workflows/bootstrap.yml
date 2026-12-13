@@ -1,0 +1,124 @@
+name: Prepare verified installer bootstrap
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Exact successful native Installer checks run
+        required: true
+        type: string
+      commit:
+        description: Full corresponding Installer source SHA
+        required: true
+        type: string
+  push:
+    branches: [actions-package-qa]
+    paths: [.github/workflows/bootstrap.yml, scripts/bootstrap_archive.py, scripts/test_bootstrap_archive.py, scripts/actions_bootstrap_smoke.ps1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bootstrap:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PRODUCER_RUN: ${{ inputs.run_id }}
+      PRODUCER_SHA: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Test archive trust boundaries
+        run: python -m unittest discover -s scripts -p 'test_bootstrap_archive.py'
+      - name: Validate exact successful producer and collect its existing tools
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          [[ "$PRODUCER_RUN" =~ ^[0-9]+$ ]]
+          [[ "$PRODUCER_SHA" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/$PRODUCER_RUN" > producer.json
+          PYTHONPATH=scripts python - <<'PY'
+          import json, os
+          from collect import validate_run
+          data=json.load(open('producer.json'))
+          validate_run(data, os.environ['PRODUCER_SHA'])
+          if data['path'].split('@')[0] != '.github/workflows/ci.yml': raise ValueError('Require the native Installer producer')
+          PY
+          gh run download "$PRODUCER_RUN" --name unsigned-installer-Windows --dir producer-tools
+          gh run download "$PRODUCER_RUN" --name installer-dependency-compliance --dir producer-compliance
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          ref: ${{ inputs.commit }}
+          path: installer-source
+          persist-credentials: false
+      - name: Preserve exact selected Windows dependency texts and original SBOM
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          mkdir bootstrap-payload
+          python scripts/license_inventory.py bootstrap-payload/dependency-notices --manifest-path installer-source/Cargo.toml --target x86_64-pc-windows-msvc
+          cargo tree --locked --manifest-path installer-source/Cargo.toml --target x86_64-pc-windows-msvc --edges normal,build --prefix none --format '{p}' > bootstrap-payload/dependency-notices/release-tree.txt
+          python scripts/selected_notices.py bootstrap-payload/dependency-notices x86_64-pc-windows-msvc
+          python - <<'PY'
+          import json, os, pathlib, shutil, tomllib
+          for name in ('yasomi-setup.exe','yasomi-install.exe','yasomi-package.exe','yasomi-update.exe'):
+              matches=list(pathlib.Path('producer-tools').rglob(name))
+              if len(matches)!=1: raise ValueError('Missing or ambiguous actual producer tool')
+              shutil.copyfile(matches[0], pathlib.Path('bootstrap-payload')/name)
+          matches=list(pathlib.Path('producer-compliance').rglob('installer-dependencies.json'))
+          if len(matches)!=1: raise ValueError('Require the exact producer dependency SBOM')
+          shutil.copyfile(matches[0], 'bootstrap-payload/dependency-sbom.json')
+          for original, name in [('LICENSE','LICENSE'),('assets/fonts/OFL.txt','FONT-OFL.txt'),('assets/fonts/README.md','FONT-PROVENANCE.md')]:
+              shutil.copyfile(pathlib.Path('installer-source')/original, pathlib.Path('bootstrap-payload')/name)
+          version=tomllib.loads(pathlib.Path('installer-source/Cargo.toml').read_text())['package']['version']
+          pathlib.Path('bootstrap-payload/source-provenance.json').write_text(json.dumps({'repository':os.environ['GITHUB_REPOSITORY'],'commit':os.environ['PRODUCER_SHA'],'run_id':os.environ['PRODUCER_RUN'],'version':version,'production_release':False},indent=2))
+          pathlib.Path('bootstrap-payload/README.txt').write_text('Yasomi development installer bootstrap. Run yasomi-setup.exe. Production trust is unconfigured; no client payload is included. Advanced import requires an independently authenticated package/key. No private signing keys are included. Windows x64 requires supported UCRT/Visual C++ runtime; this CI test does not establish a fresh-OS baseline. Source and full notices are included by reference/provenance. No production signing or publication is claimed.\n')
+          with open(os.environ['GITHUB_ENV'],'a') as output: output.write('BOOTSTRAP_VERSION='+version+'\n')
+          PY
+      - name: Record actual unsigned PE state and build ZIP plus MSIX
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          $ErrorActionPreference='Stop'
+          $evidence=@()
+          foreach ($file in Get-ChildItem bootstrap-payload/*.exe) {
+              $signature=Get-AuthenticodeSignature -LiteralPath $file.FullName
+              if ($signature.Status -ne 'NotSigned') { throw 'Review any unexpected signing identity separately' }
+              $evidence+=@{file=$file.Name;status=$signature.Status.ToString();sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
+          }
+          $evidence | ConvertTo-Json | Set-Content -Encoding utf8 bootstrap-payload/signing-evidence.json
+          python scripts/bootstrap_archive.py bootstrap-payload bootstrap-candidate $env:BOOTSTRAP_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $tool=Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          python scripts/windows_msix.py bootstrap-payload bootstrap-msix --edition installer --version $env:BOOTSTRAP_VERSION --arch x86_64 --publisher 'CN=Yasomi Development' --makeappx $tool.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify extraction, exact hashes and real bootstrap GUI startup
+        if: github.event_name == 'workflow_dispatch'
+        run: ./scripts/actions_bootstrap_smoke.ps1 -Archive (Get-ChildItem bootstrap-candidate/*.zip).FullName
+      - name: Verify copied MSIX through standard OS installation and removal
+        if: github.event_name == 'workflow_dispatch'
+        run: ./scripts/actions_windows_msix.ps1 -UnsignedPackage (Get-ChildItem bootstrap-msix/*.msix).FullName -Edition installer
+      - name: Inventory actual package bytes
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          Copy-Item bootstrap-msix/*.msix bootstrap-candidate/
+          python scripts/actions_package_inventory.py bootstrap-candidate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: success() && github.event_name == 'workflow_dispatch'
+        with:
+          name: unsigned-installer-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bootstrap-candidate/
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && github.event_name == 'workflow_dispatch'
+        with:
+          name: installer-bootstrap-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            bootstrap-qa/
+            producer.json
+            bootstrap-payload/source-provenance.json
+            bootstrap-payload/signing-evidence.json
+            bootstrap-payload/dependency-notices/selected-release-notices.json
+            bootstrap-payload/dependency-notices/graph-scope.json
+            bootstrap-candidate/SHA256SUMS
+            bootstrap-candidate/actions-assets.json
+            bootstrap-candidate/bootstrap-manifest.json
+            bootstrap-msix/makeappx.log
