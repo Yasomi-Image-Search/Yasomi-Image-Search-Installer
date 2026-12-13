@@ -72,6 +72,17 @@ jobs:
       - name: Prepare exact source for current dependency qualification
         shell: bash
         run: python scripts/actions_client_sources.py "$CLIENT_EDITION" collected
+      - name: Require exact selected Android runtime license coverage and package bindings
+        if: inputs.platform == 'android'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$CLIENT_RUN" --repo Yasomi-Image-Search/Yasomi-Image-Search-Mobile-Dart --name android-runtime-compliance --dir runtime-input
+          python scripts/android_runtime_review.py runtime-input android-runtime-review "$CLIENT_SHA"
+          python scripts/runtime_supplements.py android-runtime-review
+          python scripts/runtime_coverage.py android-runtime-review collected/bundle/android-runtime-notices "$CLIENT_SHA" "$CLIENT_RUST_SOURCE/.." collected/bundle
+          bash scripts/actions_validate_runtime_sbom.sh collected/bundle/android-runtime-notices
       - name: Install pinned audit and dependency-SBOM tools on hosted runner
         shell: bash
         run: |
@@ -163,6 +174,7 @@ jobs:
           python scripts/android_artifacts.py collected/bundle candidate --version "$RELEASE_VERSION"
           mkdir candidate/notices
           cp -a collected/bundle/native-dependency-notices candidate/notices/
+          cp -a collected/bundle/android-runtime-notices candidate/notices/
           cp collected/bundle/client-native-dependencies-*.json candidate/notices/
           cp collected/origin.json candidate/notices/source-provenance.json
           for notice in CLIENT-LICENSE CLIENT-FONT-OFL.txt CLIENT-FONT-PROVENANCE.md; do
@@ -222,6 +234,9 @@ jobs:
             collected/bundle/native-dependency-notices/**/release-tree.txt
             collected/bundle/native-dependency-notices/**/selected-release-notices.json
             collected/bundle/native-dependency-notices/**/graph-scope.json
+            collected/bundle/android-runtime-notices/coverage.json
+            collected/bundle/android-runtime-notices/android-runtime-dependencies.cdx.json
+            collected/bundle/android-runtime-notices/supplements/provenance.json
             candidate-msix/msix-assets.json
           if-no-files-found: warn
   android-release-os:

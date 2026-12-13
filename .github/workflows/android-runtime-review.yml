@@ -2,7 +2,7 @@ name: Inspect exact Android runtime notices
 on:
   push:
     branches: [actions-package-qa]
-    paths: [.github/workflows/android-runtime-review.yml, scripts/runtime_notices.py, scripts/android_runtime_review.py, scripts/runtime_supplements.py, scripts/test_runtime_notices.py, scripts/test_android_runtime_review.py, scripts/test_runtime_supplements.py]
+    paths: [.github/workflows/android-runtime-review.yml, scripts/runtime_notices.py, scripts/android_runtime_review.py, scripts/runtime_supplements.py, scripts/runtime_coverage.py, scripts/test_runtime_notices.py, scripts/test_android_runtime_review.py, scripts/test_runtime_supplements.py, scripts/test_runtime_coverage.py]
   workflow_dispatch:
     inputs:
       run_id:
@@ -49,11 +49,24 @@ jobs:
       - name: Resolve exact publisher-declared parent and engine license texts
         if: github.event_name == 'workflow_dispatch'
         run: python scripts/runtime_supplements.py review
+      - name: Bind every selected full text to successful release packages and corresponding source
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python scripts/collect.py mobile "$CLIENT_RUN" "$CLIENT_SHA" android-flutter-unsigned-intermediate collected
+          python scripts/actions_client_sources.py mobile collected
+      - name: Verify selected-row coverage and emit scoped dependency SBOM
+        if: github.event_name == 'workflow_dispatch'
+        run: python scripts/runtime_coverage.py review coverage "$CLIENT_SHA" "$CLIENT_RUST_SOURCE/.." collected/bundle
+      - name: Validate runtime SBOM against the official versioned schema
+        if: github.event_name == 'workflow_dispatch'
+        run: bash scripts/actions_validate_runtime_sbom.sh coverage
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always() && github.event_name == 'workflow_dispatch'
         with:
           name: android-runtime-notice-inspection-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             review/
+            coverage/
             producer.json
+            collected/origin.json
           if-no-files-found: warn
