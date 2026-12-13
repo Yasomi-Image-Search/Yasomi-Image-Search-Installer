@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "qualification": "Selected Android runtime dependency/text/source/package-binding checkpoint; not final feature-stable app qualification or production release",
+  "installer_commit": "ae6629f54f1e06fea7e3e89827612fe5325425f0",
+  "mobile_commit": "63b2a48631eb23df4e60af90ca50ddd48155510d",
+  "mobile_producer_run": 48963085798,
+  "mobile_producer_attempt": 2,
+  "verification_run": 49099978382,
+  "scope": "Selected releaseRuntimeClasspath graph including metadata-only/BOM nodes; Cargo, Dart and OS inventories remain separate",
+  "full_text_coverage_verified": true,
+  "source_bindings_verified": true,
+  "package_bindings_verified": true,
+  "selected_component_count": 103,
+  "unresolved": [],
+  "basis_counts": [
+    {
+      "basis": "exact corresponding repository root license",
+      "count": 1
+    },
+    {
+      "basis": "exact locked hosted package/version/archive checksum and original root license",
+      "count": 5
+    },
+    {
+      "basis": "exact repository project/pubspec and inherited root license; nested third-party notices retained",
+      "count": 1
+    },
+    {
+      "basis": "exact SDK-engine-revision official combined license and third-party notices",
+      "count": 4
+    },
+    {
+      "basis": "exact version POM declaration (direct or inherited), original canonical full text",
+      "count": 91
+    },
+    {
+      "basis": "original selected binary/source archive license body; no generic BSD template",
+      "count": 1
+    }
+  ],
+  "packages": [
+    {
+      "artifact_name": "android-flutter-unsigned-intermediate",
+      "artifact_path": "flutter-apk/app-arm64-v8a-release.apk",
+      "sha256": "975bc37aa0a7b8411e310d765dffc7647874407ff05ec358156024925386593c",
+      "bytes": 24233885
+    },
+    {
+      "artifact_name": "android-flutter-unsigned-intermediate",
+      "artifact_path": "flutter-apk/app-armeabi-v7a-release.apk",
+      "sha256": "3a7dbc17e55ff69d850d91dea3a390cfee4c1c5ece833581b7540f29d1a003d4",
+      "bytes": 20145259
+    },
+    {
+      "artifact_name": "android-flutter-unsigned-intermediate",
+      "artifact_path": "bundle/release/app-release.aab",
+      "sha256": "370fcc2f696fe27aa593677dbd6fa3fdef772522598d1cdc56499bf3abb4c1bc",
+      "bytes": 68043143
+    },
+    {
+      "artifact_name": "android-flutter-unsigned-intermediate",
+      "artifact_path": "flutter-apk/app-release.apk",
+      "sha256": "38fad2719bc0a01080431fe5af1e107d3c78e0483789a96b34f5de969797a996",
+      "bytes": 68692548
+    },
+    {
+      "artifact_name": "android-flutter-unsigned-intermediate",
+      "artifact_path": "flutter-apk/app-x86_64-release.apk",
+      "sha256": "c9c91830b2e84d4f9598f85dc4ff6e58597d7385d486f215c513fb94a68fbe82",
+      "bytes": 26027838
+    }
+  ],
+  "os_provided": [
+    {
+      "id": "android-framework",
+      "compile_sdk": 36,
+      "min_sdk": 24,
+      "target_sdk": 36,
+      "not_packaged": true
+    }
+  ],
+  "publisher_text_sources": [
+    {
+      "kind": "inherited_pom",
+      "source_url": "https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/26.0-android/guava-parent-26.0-android.pom",
+      "engine_revision": null,
+      "source_archive_sha256": null,
+      "file": {
+        "path": "supplements/f8698ab46ca996ce889c1afc8ca4f25eb8ac6b034dc898d4583742360016cc04.pom",
+        "sha256": "f8698ab46ca996ce889c1afc8ca4f25eb8ac6b034dc898d4583742360016cc04",
+        "bytes": 10180
+      }
+    },
+    {
+      "kind": "declared_standard_license",
+      "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "engine_revision": null,
+      "source_archive_sha256": null,
+      "file": {
+        "path": "supplements/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "bytes": 11358
+      }
+    },
+    {
+      "kind": "flutter_engine_notice",
+      "source_url": "https://storage.googleapis.com/flutter_infra_release/flutter/371f77202a73e8dff57a8b3bff75bca55c090aee/sky_engine.zip",
+      "engine_revision": "371f77202a73e8dff57a8b3bff75bca55c090aee",
+      "source_archive_sha256": "02cc795dd6e8c7add0bf92c77210392f6e4c8788bc17cb5c7f8c652a56a8b461",
+      "file": {
+        "path": "supplements/0d5050142d6b4605704d8844fcd5656ac23e718cf8f7d1e41149950da5edb4ef.txt",
+        "sha256": "0d5050142d6b4605704d8844fcd5656ac23e718cf8f7d1e41149950da5edb4ef",
+        "bytes": 1331982
+      }
+    }
+  ],
+  "schema_validation": {
+    "valid": true,
+    "tool": "jsonschema",
+    "tool_version": "4.25.1",
+    "schema_sources": [
+      {
+        "url": "https://cyclonedx.org/schema/bom-1.6.schema.json",
+        "sha256": "1ebcb88a2c845ecb6ff7bee7aeabdff9422cb0347f3d6875b241bd444b7e098f"
+      },
+      {
+        "url": "https://cyclonedx.org/schema/spdx.schema.json",
+        "sha256": "33863a360fc4d348e183d89c1ca7aa0877f481e7eb55be2d4102a30386188a10"
+      }
+    ]
+  },
+  "production_release": false
+}
