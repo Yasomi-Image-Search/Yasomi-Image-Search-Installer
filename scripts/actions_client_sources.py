@@ -1,5 +1,7 @@
 """Prepare exact collected source for fresh hosted audit/SBOM/notice checks."""
 import os
+import hashlib
+import json
 import pathlib
 import re
 import shutil
@@ -7,7 +9,7 @@ import stat
 import sys
 import tomllib
 import zipfile
-from dependency_policy import validate
+from dependency_policy import require_engine, validate
 
 if os.environ.get('GITHUB_ACTIONS') != 'true':
     raise SystemExit('Source qualification runs only on GitHub Actions')
@@ -36,6 +38,12 @@ if not manifest.is_file() or not lock.is_file() or not (source / 'LICENSE').is_f
     raise ValueError('Exact client manifest, lock and license are required')
 packages = tomllib.loads(lock.read_text(encoding='utf-8'))['package']
 validate(packages)
+engine_commit = require_engine(packages, os.environ.get('EXPECTED_ENGINE_COMMIT'))
+origin_path = root / 'origin.json'
+origin = json.loads(origin_path.read_text(encoding='utf-8'))
+origin['engine_commit'] = engine_commit
+origin['engine_lock_sha256'] = hashlib.sha256(lock.read_bytes()).hexdigest()
+origin_path.write_text(json.dumps(origin, indent=2), encoding='utf-8')
 shutil.copyfile(source / 'LICENSE', root / 'bundle/CLIENT-LICENSE')
 font_license = source / 'assets/fonts/OFL.txt'
 if font_license.is_file():

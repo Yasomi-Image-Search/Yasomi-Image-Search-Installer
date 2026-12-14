@@ -1,10 +1,11 @@
 """Validate hosted raw release measurements; never fabricate a speed ranking."""
 import json
+import hashlib
 import os
 import pathlib
 import sys
 import tomllib
-from dependency_policy import validate
+from dependency_policy import require_engine, validate
 from comparison_metrics import WORKLOAD, validate as validate_metrics
 
 if os.environ.get('GITHUB_ACTIONS') != 'true':
@@ -14,21 +15,23 @@ if os.environ.get('GITHUB_ACTIONS') != 'true':
 def engine(lock):
     data = tomllib.loads(pathlib.Path(lock).read_text(encoding='utf-8'))
     validate(data['package'])
-    matches = [p['source'].rsplit('#', 1)[-1] for p in data['package'] if p['name'] == 'yasomi-engine']
-    if len(matches) != 1 or len(matches[0]) != 40:
-        raise ValueError('Expected exactly one pinned shared engine revision')
-    return matches[0]
+    return require_engine(data['package'], os.environ.get('EXPECTED_ENGINE_COMMIT'))
 
 
 native_engine = engine('rust-source/Cargo.lock')
 flutter_engine = engine('flutter-source/rust/Cargo.lock')
 if native_engine != flutter_engine:
     raise ValueError('Compare clients with the same pinned engine revision')
+root = pathlib.Path('comparison')
+root.mkdir(exist_ok=True)
+(root / 'engine-qualification.json').write_text(json.dumps({
+    'expected_engine_commit': os.environ['EXPECTED_ENGINE_COMMIT'], 'verified_engine_commit': native_engine,
+    'lock_sha256': {name: hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest() for name, path in
+                    [('rust', 'rust-source/Cargo.lock'), ('flutter', 'flutter-source/rust/Cargo.lock')]},
+}, indent=2), encoding='utf-8')
 if '--check-engine' in sys.argv:
     print(f'Both release inputs pin engine {native_engine}')
     raise SystemExit(0)
-root = pathlib.Path('comparison')
-root.mkdir(exist_ok=True)
 attempts = {
     'actions_run': os.environ['GITHUB_RUN_ID'],
     'actions_attempt': os.environ['GITHUB_RUN_ATTEMPT'],

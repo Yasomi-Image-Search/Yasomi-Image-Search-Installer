@@ -18,6 +18,10 @@ on:
         description: Full Flutter source SHA from that run
         required: true
         type: string
+      engine_commit:
+        description: Explicit full engine commit required in both clients' locks
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
@@ -25,8 +29,13 @@ jobs:
   compare:
     runs-on: windows-latest
     timeout-minutes: 20
+    env:
+      EXPECTED_ENGINE_COMMIT: ${{ inputs.engine_commit }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Require an explicit full engine revision
+        shell: bash
+        run: '[[ "$EXPECTED_ENGINE_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
       - name: Collect exact passing release artifacts
         shell: bash
         env:
@@ -50,7 +59,7 @@ jobs:
           ref: ${{ inputs.flutter_commit }}
           path: flutter-source
           persist-credentials: false
-      - name: Require identical pinned engine revisions
+      - name: Require both locks to pin the explicitly requested engine revision
         run: python scripts/actions_compare_results.py --check-engine
       - name: Measure Rust release full controller workflow
         id: rust

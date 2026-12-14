@@ -29,6 +29,10 @@ on:
         description: Full expected client source commit
         required: true
         type: string
+      engine_commit:
+        description: Explicit full engine commit required in this client's lock
+        required: true
+        type: string
       artifact:
         description: Exact intermediate client artifact name
         required: true
@@ -46,12 +50,14 @@ jobs:
       RELEASE_VERSION: ${{ inputs.version }}
       CLIENT_RUN: ${{ inputs.run_id }}
       CLIENT_SHA: ${{ inputs.commit }}
+      EXPECTED_ENGINE_COMMIT: ${{ inputs.engine_commit }}
       CLIENT_ARTIFACT: ${{ inputs.artifact }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - name: Validate edition/platform combination
         shell: bash
         run: |
+          [[ "$EXPECTED_ENGINE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           if [ "$CLIENT_EDITION" = mobile ]; then
             test "$TARGET_PLATFORM" = android
           else

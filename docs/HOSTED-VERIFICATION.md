@@ -18,7 +18,7 @@ The core checks that the original receipt is unchanged after staging and before 
 
 ## Source and security qualification
 
-`package.yml` requires an exact successful trusted push/manual client run, full source SHA and artifact name. A PR merge artifact is rejected. Public cross-repository reads work with the scoped Actions token; no human OAuth token or extra secret is needed for these public repositories.
+`package.yml` requires an exact successful trusted push/manual client run, full source SHA, artifact name and explicit `engine_commit`. The full40-character lowercase engine revision must match exactly one official Yasomi engine Git lock record in the collected source. The verified revision and source lock SHA256 are recorded in package provenance. A PR merge artifact is rejected. Public cross-repository reads work with the scoped Actions token; no human OAuth token or extra secret is needed for these public repositories.
 
 The workflow retains corresponding client/Installer source archives and producer metadata. It safely extracts the actual client source, requires serde_json >=1.0.157 and pin-project-lite >=0.2.19 in its Cargo.lock, then runs a fresh cargo-audit against that lock. Source-specific CycloneDX/native notices and actual asset SHA-256/SPDX inventories accompany candidates. Older successful CI runs do not bypass current source-lock gates. The reviewed Installer lock refresh passed [48063146007](https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/48063146007).
 
@@ -77,7 +77,7 @@ Older successful Rust Windows47517166405, Rust Linux47517806528, Flutter Linux47
 
 ## Matched release comparison
 
-`compare-releases.yml` is registered on main and awaits stabilized, fully green client revisions. No matched current-source comparison has run. It collects exact trusted releases, requires identical engine revisions and runs both pinned wrappers on one Windows VM: Openverse moon/safe search/20 results, thumbnail/viewer/favorite/collection/permitted download/backup restore/history operations. Original outcomes and Actions run/attempt numbers are retained even on failure; there are no automatic retries. Artifacts are unique per run and attempt.
+`compare-releases.yml` is registered on main and awaits stabilized, fully green client revisions. No matched current-source comparison has run. It collects exact trusted releases, requires both locks to match the explicit `engine_commit` input and records both lock SHA256 values before running either pinned wrapper on one Windows VM: Openverse moon/safe search/20 results, thumbnail/viewer/favorite/collection/permitted download/backup restore/history operations. Two equal stale pins cannot satisfy a different requested revision. There is no default or omitted-pin fallback; historical reproduction must explicitly request its historical revision. Original outcomes and Actions run/attempt numbers are retained even on failure; there are no automatic retries. Artifacts are unique per run and attempt.
 
 Rust uses its stated software renderer; Flutter uses the default Windows renderer and includes three 350 ms screenshot settle waits. Elapsed time includes those waits and variable public-network latency. CPU/working set are sampled; startup-to-visible-paint, GPU memory and energy are unavailable. A failed attempt remains failed even if a later separate attempt succeeds. No speed ratio is inferred from differing capture overhead or one sequential run.
 

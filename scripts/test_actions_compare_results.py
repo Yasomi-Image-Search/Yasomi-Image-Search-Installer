@@ -16,9 +16,14 @@ class ComparisonAttemptTests(unittest.TestCase):
                 lock = root / name
                 lock.parent.mkdir(parents=True)
                 minimums = ''.join(f'[[package]]\nname="{package}"\nversion="{".".join(map(str, version))}"\n' for package, version in MINIMUMS.items())
-                lock.write_text(minimums + '[[package]]\nname="yasomi-engine"\nversion="0.1.0"\nsource="git+https://example.invalid/engine#' + 'a' * 40 + '"\n', encoding='utf-8')
-            environment = dict(os.environ, GITHUB_ACTIONS='true', GITHUB_RUN_ID='123', GITHUB_RUN_ATTEMPT='2', RUST_OUTCOME='failure', FLUTTER_OUTCOME='success')
+                lock.write_text(minimums + '[[package]]\nname="yasomi-engine"\nversion="0.1.0"\nsource="git+https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Engine#' + 'a' * 40 + '"\n', encoding='utf-8')
+            environment = dict(os.environ, GITHUB_ACTIONS='true', GITHUB_RUN_ID='123', GITHUB_RUN_ATTEMPT='2', RUST_OUTCOME='failure', FLUTTER_OUTCOME='success', EXPECTED_ENGINE_COMMIT='a' * 40)
             script = pathlib.Path(__file__).with_name('actions_compare_results.py').resolve()
+            for requested, success in [('a' * 40, True), ('b' * 40, False), ('', False)]:
+                check = subprocess.run([sys.executable, str(script), '--check-engine'], cwd=root, env=dict(environment, EXPECTED_ENGINE_COMMIT=requested), capture_output=True)
+                self.assertEqual(check.returncode == 0, success, check.stderr.decode())
+            qualification = json.loads((root / 'comparison/engine-qualification.json').read_text(encoding='utf-8'))
+            self.assertEqual(qualification['verified_engine_commit'], 'a' * 40)
             result = subprocess.run([sys.executable, str(script)], cwd=root, env=environment, capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(b'Both original workflow attempts must succeed', result.stderr)
