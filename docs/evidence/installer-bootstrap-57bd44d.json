@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "qualification": "Unsigned Installer-only development bootstrap; no client payload or production release",
+  "workflow_commit": "7140b898254bacde2b4f6f289a1ae3a5c8c1dc62",
+  "workflow_full_regression_run": 49154938597,
+  "archive_boundary_test_run": 49154938458,
+  "verification_run": 49154956259,
+  "verification_attempt": 1,
+  "producer_commit": "57bd44d3b07ca2b783db9e3313cdfe8a008d626d",
+  "producer_run": 49100935766,
+  "version": "0.1.0",
+  "platform": "windows",
+  "architecture": "x86_64",
+  "candidate_artifact": {"id": 16693123352, "name": "unsigned-installer-bootstrap-49154956259-1"},
+  "evidence_artifact": {"id": 16693601369, "name": "installer-bootstrap-evidence-49154956259-1"},
+  "assets": [
+    {"file": "yasomi-installer-0.1.0-windows-x86_64-unsigned.zip", "bytes": 14112290, "sha256": "04dc9479cd80013da3051dc24ee029b512a2cee48be22a85062542267cfc8fe4"},
+    {"file": "yasomi-installer-0.1.0-windows-x86_64-unsigned.msix", "bytes": 14443334, "sha256": "fd4ba116009cc7395ecd659040fab63ded150dbbf2701ef862d68523f484ef23"}
+  ],
+  "selected_notices": {"scope": "Windows default-feature normal/build graph, not runtime linkage", "selected_package_count": 322, "missing_inventory_records": [], "unresolved_selected": []},
+  "checks": {"archive_checksum_and_extracted_file_hashes": true, "three_cli_usage_contracts": true, "software_gui_startup": true, "femtovg_requested_gui_startup": true, "screenshots_visually_inspected": true, "all_four_pe_signatures": "NotSigned", "msix_ephemeral_test_copy_os_install_remove": true},
+  "production_release": false,
+  "client_payload_included": false,
+  "private_key_exported": false,
+  "caveats": ["Unsigned distribution candidates; only a separate temporary MSIX copy was test-signed", "Production release trust is unconfigured", "No hardware GPU assertion", "Hosted runner has OS/runtime prerequisites; clean fresh-OS compatibility is not established", "MSIX registration/removal and extracted ZIP GUI launch are distinct checks", "Final current-source client lifecycle and paired benchmarks remain separate"]
+}
