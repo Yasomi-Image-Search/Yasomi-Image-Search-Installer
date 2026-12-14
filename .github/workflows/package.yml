@@ -128,6 +128,37 @@ jobs:
           Copy-Item target/release/yasomi-setup.exe "collected/bundle/yasomi-setup.exe"
           Copy-Item LICENSE "collected/bundle/INSTALLER-LICENSE"
           Copy-Item assets/fonts/OFL.txt "collected/bundle/INSTALLER-FONT-OFL.txt"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: inputs.platform == 'windows'
+        with:
+          ref: ${{ github.sha }}
+          path: installer-qualification-source
+          persist-credentials: false
+      - name: Require the separately embedded Installer GUI's exact selected notices and SBOM
+        if: inputs.platform == 'windows'
+        shell: bash
+        run: |
+          python scripts/license_inventory.py collected/bundle/installer-dependency-notices --manifest-path installer-qualification-source/Cargo.toml --target x86_64-pc-windows-msvc
+          cargo tree --locked --manifest-path installer-qualification-source/Cargo.toml --target x86_64-pc-windows-msvc --edges normal,build --prefix none --format '{p}' > collected/bundle/installer-dependency-notices/release-tree.txt
+          python scripts/selected_notices.py collected/bundle/installer-dependency-notices x86_64-pc-windows-msvc
+          (cd installer-qualification-source && cargo cyclonedx --all --format json --target x86_64-pc-windows-msvc --spec-version 1.6 --override-filename installer-native-dependencies)
+          cp installer-qualification-source/installer-native-dependencies.json collected/bundle/
+          python - <<'PY'
+          import hashlib, json, os, pathlib, sys
+          sys.path.insert(0, 'scripts')
+          from dependency_policy import validate
+          import tomllib
+          lock=pathlib.Path('installer-qualification-source/Cargo.lock').read_bytes()
+          if lock != pathlib.Path('Cargo.lock').read_bytes(): raise ValueError('Embedded Installer build/source lock mismatch')
+          manifest=pathlib.Path('installer-qualification-source/Cargo.toml').read_bytes()
+          if manifest != pathlib.Path('Cargo.toml').read_bytes(): raise ValueError('Embedded Installer build/source manifest mismatch')
+          validate(tomllib.loads(lock.decode('utf-8'))['package'])
+          provenance={'repository':os.environ['GITHUB_REPOSITORY'],'commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],
+              'target':'x86_64-pc-windows-msvc','features':'Cargo default features, matching the separately built Installer GUI',
+              'manifest_sha256':hashlib.sha256(manifest).hexdigest(),'lock_sha256':hashlib.sha256(lock).hexdigest(),'setup_sha256':hashlib.sha256(pathlib.Path('collected/bundle/yasomi-setup.exe').read_bytes()).hexdigest(),
+              'scope':'Separate Installer normal/build graph; does not replace the client graph or assert runtime linkage'}
+          pathlib.Path('collected/bundle/installer-source-provenance.json').write_text(json.dumps(provenance,indent=2),encoding='utf-8')
+          PY
       - name: Prepare Windows portable candidate
         if: inputs.platform == 'windows'
         shell: bash
@@ -240,6 +271,12 @@ jobs:
             collected/bundle/native-dependency-notices/**/release-tree.txt
             collected/bundle/native-dependency-notices/**/selected-release-notices.json
             collected/bundle/native-dependency-notices/**/graph-scope.json
+            collected/bundle/installer-dependency-notices/inventory.json
+            collected/bundle/installer-dependency-notices/release-tree.txt
+            collected/bundle/installer-dependency-notices/selected-release-notices.json
+            collected/bundle/installer-dependency-notices/graph-scope.json
+            collected/bundle/installer-native-dependencies.json
+            collected/bundle/installer-source-provenance.json
             collected/bundle/android-runtime-notices/coverage.json
             collected/bundle/android-runtime-notices/android-runtime-dependencies.cdx.json
             collected/bundle/android-runtime-notices/supplements/provenance.json

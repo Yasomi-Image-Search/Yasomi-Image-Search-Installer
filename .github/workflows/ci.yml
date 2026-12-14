@@ -36,6 +36,23 @@ jobs:
         if: runner.os == 'Windows'
         run: cargo test --locked --test hosted_windows standard_user_fixture_lifecycle -- --ignored --exact --nocapture
       - run: cargo build --locked --release
+      - name: Qualify the actual Windows Installer GUI selected notice graph
+        if: runner.os == 'Windows'
+        run: |
+          $ErrorActionPreference='Stop'
+          $notice=Join-Path $env:RUNNER_TEMP 'installer-gui-notices'
+          python scripts/license_inventory.py $notice --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo tree --locked --target x86_64-pc-windows-msvc --edges normal,build --prefix none --format '{p}' | Set-Content -Encoding utf8 (Join-Path $notice 'release-tree.txt')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/selected_notices.py $notice x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @{repository=$env:GITHUB_REPOSITORY;commit=$env:GITHUB_SHA;run_id=$env:GITHUB_RUN_ID;target='x86_64-pc-windows-msvc';features='Cargo default features, matching the built Installer GUI';manifest_sha256=(Get-FileHash Cargo.toml -Algorithm SHA256).Hash.ToLowerInvariant();lock_sha256=(Get-FileHash Cargo.lock -Algorithm SHA256).Hash.ToLowerInvariant();setup_sha256=(Get-FileHash target/release/yasomi-setup.exe -Algorithm SHA256).Hash.ToLowerInvariant();scope='Selected Installer normal/build graph, not runtime linkage'} | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $notice 'installer-source-provenance.json')
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: runner.os == 'Windows'
+        with:
+          name: installer-selected-gui-notices-Windows
+          path: ${{ runner.temp }}/installer-gui-notices/
       - name: Software renderer smoke test
         if: runner.os == 'Linux'
         run: |
