@@ -67,7 +67,7 @@ export component SetupWindow inherits Window {
             LineEdit { text <=> root.public-key; placeholder-text: "Never trust a key supplied alongside an unknown package"; enabled: !root.busy; }
         }
         Text { text: "Installation directory"; color: #f5f5f5; }
-        LineEdit { text <=> root.destination; enabled: !root.busy; }
+        LineEdit { text <=> root.destination; enabled: !root.busy; accessible-label: "Installation directory"; }
         Text { text: root.installed-version; color: #a78bfa; wrap: word-wrap; }
         Text { text: "Per-user installation • No administrator privileges requested"; color: #a1a1aa; }
         HorizontalBox {
@@ -75,8 +75,8 @@ export component SetupWindow inherits Window {
             CheckBox { text: "Start Menu shortcut"; checked <=> root.menu-shortcut; enabled: !root.busy && root.windows-shortcuts; }
             CheckBox { text: "Launch after install"; checked <=> root.launch-after; enabled: !root.busy; }
         }
-        ProgressIndicator { progress: root.progress; }
-        Text { text: root.status; color: #c084fc; wrap: word-wrap; min-height: 55px; }
+        ProgressIndicator { progress: root.progress; accessible-label: "Installation progress"; }
+        Text { text: root.status; accessible-role: text; accessible-label: root.status; color: #c084fc; wrap: word-wrap; min-height: 55px; }
         HorizontalBox {
             spacing: 12px;
             Button { text: "Detect version"; enabled: !root.busy; clicked => { root.inspect-requested(); } }

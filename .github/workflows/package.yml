@@ -159,6 +159,15 @@ jobs:
               'scope':'Separate Installer normal/build graph; does not replace the client graph or assert runtime linkage'}
           pathlib.Path('collected/bundle/installer-source-provenance.json').write_text(json.dumps(provenance,indent=2),encoding='utf-8')
           PY
+      - name: Normal GUI Install and upgrade with the exact qualified client payload
+        if: inputs.platform == 'windows'
+        run: ./scripts/actions_windows_normal_gui.ps1 -ClientBundle collected/bundle -ClientEdition $env:CLIENT_EDITION -ClientOrigin collected/origin.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && inputs.platform == 'windows'
+        with:
+          name: normal-installer-gui-client-evidence-${{ inputs.edition }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: qa/normal-gui/
+          if-no-files-found: warn
       - name: Prepare Windows portable candidate
         if: inputs.platform == 'windows'
         shell: bash

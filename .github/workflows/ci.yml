@@ -78,6 +78,15 @@ jobs:
             target/release/yasomi-install*
             target/release/yasomi-update*
             qa/*.png
+      - name: Normal GUI Install action with runner-only ephemeral trust and inert payloads
+        if: runner.os == 'Windows'
+        run: ./scripts/actions_windows_normal_gui.ps1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && runner.os == 'Windows'
+        with:
+          name: normal-installer-gui-evidence-Windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: qa/normal-gui/
+          if-no-files-found: warn
   audit:
     runs-on: ubuntu-latest
     steps:
