@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "status": "held pending stable fully qualified client producers",
+  "engine_commit": "a22a441418cd8b27371f9e2d1c976ee7eb963c04",
+  "installer_ref": null,
+  "qualified_installer_source": "5344695e0a66a48cb747861950eacec2573e2ce3",
+  "qualified_installer_run": 49928223273,
+  "production_publication": false,
+  "producers": [
+    {"edition": "rust", "qualification": "hosted green, final source review pending", "source_commit": "b816a85aab4b32b88e4aa7bedc1a8adaead89fd1", "run_id": 49866311775, "version": "0.1.0", "targets": [{"platform": "windows", "architecture": "x86_64", "artifact": "native-desktop-Windows", "artifact_id": 17032842429}, {"platform": "linux", "architecture": "x86_64", "artifact": "native-desktop-Linux", "artifact_id": 17032473091}]},
+    {"edition": "flutter", "source_commit": null, "run_id": null, "version": null, "targets": [{"platform": "windows", "architecture": "x86_64", "artifact": "desktop-flutter-Windows-unsigned-intermediate"}, {"platform": "linux", "architecture": "x86_64", "artifact": "desktop-flutter-Linux-unsigned-intermediate"}]},
+    {"edition": "mobile", "source_commit": null, "run_id": null, "version": null, "targets": [{"platform": "android", "architecture": "aarch64", "artifact": "android-flutter-unsigned-intermediate"}]}
+  ],
+  "comparison": {"dispatch_status": "held", "required_engine_commit": "a22a441418cd8b27371f9e2d1c976ee7eb963c04", "rust_producer": null, "flutter_producer": null, "workload_id": "yasomi-openverse-moon-full-v1", "metric_schema_version": 2}
+}
