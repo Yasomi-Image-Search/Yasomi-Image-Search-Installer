@@ -200,6 +200,17 @@ try {
             if ($settings.fixture_payload) { Start-Sleep -Seconds 3 }
         } elseif (!$outcome.status.StartsWith('Installation stopped:')) { throw 'Invalid/blocked install was not rejected by the normal GUI' }
     } else { throw 'Unknown native GUI action' }
+    $expectedLabel=if ($settings.action -eq 'uninstall') { 'No installation found at this location.' } else { 'Installed version: '+$settings.expected_version }
+    $deadline=[DateTime]::UtcNow.AddSeconds(15)
+    do {
+        [void](RefreshRoot)
+        $versionLabel=FindElement ([System.Windows.Automation.ControlType]::Text) $expectedLabel
+        if ($versionLabel) { break }
+        Start-Sleep -Milliseconds 50
+    } while ([DateTime]::UtcNow -lt $deadline)
+    if (!$versionLabel) { throw 'Installed-version label did not refresh automatically; no manual Detect version action was invoked' }
+    $outcome.installed_version_label=$versionLabel.Current.Name
+    $outcome.manual_detect_version_invoked=$false
     $outcome.success=$true
 } catch {
     $outcome.error=$_.Exception.Message

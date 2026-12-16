@@ -129,6 +129,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let _ = weak.upgrade_in_event_loop(move |ui| {
                 ui.set_busy(false);
                 ui.set_status(message.into());
+                ui.invoke_inspect_requested();
             });
         });
     });
@@ -222,6 +223,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let _ = weak.upgrade_in_event_loop(move |ui| {
                 ui.set_busy(false);
                 ui.set_status(message.into());
+                ui.invoke_inspect_requested();
             });
         });
     });
