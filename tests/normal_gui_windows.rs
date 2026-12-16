@@ -245,11 +245,7 @@ fn normal_gui_install_upgrade_and_failure_preservation() {
     let markers = root.join("launch markers");
     fs::create_dir(&markers).unwrap();
     let invoke = |name: &str, action: &str, success: bool| {
-        let expected_version = if name == "install" {
-            "0.1.0"
-        } else {
-            "0.2.0"
-        };
+        let expected_version = if name == "install" { "0.1.0" } else { "0.2.0" };
         let configuration = root.join(format!("{name}-{action}.json"));
         fs::write(&configuration, serde_json::to_vec_pretty(&serde_json::json!({"package": cases[name], "target": target, "editions": editions, "action": action, "expect_success": success, "fixture_payload": actual_bundle.is_none(), "launch_markers": markers, "evidence": evidence, "case": name, "expected_version": expected_version})).unwrap()).unwrap();
         run(Command::new("powershell.exe")
