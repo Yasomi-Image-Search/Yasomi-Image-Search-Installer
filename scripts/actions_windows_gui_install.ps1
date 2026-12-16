@@ -73,10 +73,14 @@ function SaveEvidence {
         if ($items.Count -ge 1500) { break }
         $items+=@{name=$item.Current.Name;type=$item.Current.ControlType.ProgrammaticName;enabled=$item.Current.IsEnabled}
     }
-    $items | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 (Join-Path $evidence ($settings.case+'-'+$settings.action+'-uia.json'))
+    ConvertTo-Json -InputObject @($items) -Depth 4 | Set-Content -Encoding utf8 (Join-Path $evidence ($settings.case+'-'+$settings.action+'-uia.json'))
+    $outcome.accessible_descendant_count=$items.Count
+    $outcome.window_root_name=$windowRoot.Current.Name
+    $outcome.window_handle=$gui.MainWindowHandle.ToInt64()
     $rectangle=New-Object YasomiGuiNative+Rect
     if ([YasomiGuiNative]::GetWindowRect($gui.MainWindowHandle,[ref]$rectangle)) {
         $width=$rectangle.Right-$rectangle.Left; $height=$rectangle.Bottom-$rectangle.Top
+        $outcome.window_width=$width; $outcome.window_height=$height
         if ($width -gt 0 -and $height -gt 0 -and $width -le 4096 -and $height -le 4096) {
             $bitmap=New-Object Drawing.Bitmap($width,$height)
             $graphics=[Drawing.Graphics]::FromImage($bitmap)
@@ -94,12 +98,22 @@ try {
     $gui=Start-Process -FilePath (Join-Path $settings.package 'yasomi-setup.exe') -ArgumentList '--destination',('"'+$settings.target+'"') -PassThru -WindowStyle Hidden
     $null=$gui.Handle
     $deadline=[DateTime]::UtcNow.AddSeconds(30)
-    while (!(RefreshRoot) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
-    if (!$windowRoot) { throw 'Owned installer window unavailable' }
+    $ready=$false
+    do {
+        if (RefreshRoot) {
+            $advanced=FindElement ([System.Windows.Automation.ControlType]::CheckBox) 'Advanced offline package import'
+            $actionName=if ($settings.action -eq 'uninstall') { 'Uninstall files' } else { 'Install selected editions' }
+            $action=FindElement ([System.Windows.Automation.ControlType]::Button) $actionName
+            if ($advanced -and $action -and $action.Current.IsEnabled) { $ready=$true; break }
+        }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    if (!$ready) { throw 'Owned installer accessible action was not ready before the bounded deadline' }
     $advanced=FindElement ([System.Windows.Automation.ControlType]::CheckBox) 'Advanced offline package import'
     $advancedPattern=[System.Windows.Automation.TogglePattern]$advanced.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
     if ($advancedPattern.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::Off) { throw 'Test must exercise the normal flow, not advanced import' }
     $destination=FindElement ([System.Windows.Automation.ControlType]::Edit) 'Installation directory'
+    if (!$destination) { throw 'Named accessible installation-directory input was not exposed' }
     $valuePattern=[System.Windows.Automation.ValuePattern]$destination.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
     if (![IO.Path]::GetFullPath($valuePattern.Current.Value).Equals([IO.Path]::GetFullPath($settings.target),[StringComparison]::OrdinalIgnoreCase)) { throw 'Displayed custom destination does not match' }
     if ($settings.action -eq 'uninstall') {
@@ -187,6 +201,10 @@ try {
         } elseif (!$outcome.status.StartsWith('Installation stopped:')) { throw 'Invalid/blocked install was not rejected by the normal GUI' }
     } else { throw 'Unknown native GUI action' }
     $outcome.success=$true
+} catch {
+    $outcome.error=$_.Exception.Message
+    $outcome.error_location=$_.InvocationInfo.PositionMessage
+    throw
 } finally {
     try { if ($windowRoot -and $gui -and !$gui.HasExited) { SaveEvidence } }
     finally {
