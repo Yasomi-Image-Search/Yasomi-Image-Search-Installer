@@ -4,8 +4,11 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import shutil
+import stat
 import subprocess
+import zipfile
 
 from bundle import bundle, reject_secrets
 from collect import REPOS, validate_run
@@ -23,43 +26,103 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def verify_sources(root):
-    assets = read_json(root / 'actions-assets.json')
-    if assets.get('production_release') is not False:
-        raise ValueError('Expected development package inventory')
-    sources = {}
-    for component in ('client', 'installer'):
-        filename = f'corresponding-{component}-source.zip'
-        path = root / filename
-        sha = digest(path)
-        records = [row for row in assets['assets'] if row['file'] == filename]
-        if len(records) != 1 or (records[0]['bytes'], records[0]['sha256']) != (path.stat().st_size, sha):
-            raise ValueError(f'Qualified source archive no longer matches its inventory: {filename}')
-        sources[component] = sha
-    return sources
+def verify_asset(root, assets, filename):
+    path = root / filename
+    records = [row for row in assets['assets'] if row['file'] == filename]
+    if path.is_symlink() or path.is_junction() or not path.is_file():
+        raise ValueError(f'Qualified archive missing or not a regular file: {filename}')
+    if len(records) != 1 or records[0]['bytes'] != path.stat().st_size:
+        raise ValueError(f'Qualified archive size differs from its inventory: {filename}')
+    sha = digest(path)
+    if records[0]['sha256'] != sha:
+        raise ValueError(f'Qualified archive SHA-256 differs from its inventory: {filename}')
+    return sha
 
 
-def verify_payload(root, edition, version):
+def expected_payload(root, edition, version):
     manifest = read_json(root / 'manifest.json')
     if (manifest.get('schema'), manifest.get('version'), manifest.get('platform'),
         manifest.get('architecture')) != (1, version, 'windows', 'x86_64'):
         raise ValueError(f'Unexpected package manifest for {edition}')
     expected = {}
+    folded = set()
     for row in manifest['files']:
-        if row['edition'] != edition or row['path'] in expected:
+        path = row['path']
+        size = row['bytes']
+        sha = row['sha256']
+        parts = path.split('/')
+        if row['edition'] != edition or path.casefold() in folded:
             raise ValueError(f'Unexpected or duplicate entry for {edition}')
-        expected[row['path']] = (row['bytes'], row['sha256'])
+        if len(path) > 1024 or len(parts) < 2 or parts[0] != edition or any(
+            not part or part in ('.', '..') or part.endswith((' ', '.'))
+            or re.search(r'[\x00-\x1f<>:"\\|?*]', part)
+            or pathlib.PureWindowsPath(part).is_reserved()
+            for part in parts
+        ):
+            raise ValueError(f'Unsafe Windows manifest path for {edition}: {path[:200]!r}')
+        reject_secrets(pathlib.PurePosixPath(path))
+        if type(size) is not int or not 0 <= size <= 2 * 1024**3 or not re.fullmatch(r'[0-9a-f]{64}', sha):
+            raise ValueError(f'Invalid manifest file size or SHA-256 for {edition}: {path[:200]!r}')
+        expected[path] = (size, sha)
+        folded.add(path.casefold())
+    required = {f'{edition}/{EXECUTABLE[edition]}', f'{edition}/yasomi-setup.exe'}
+    if (not required.issubset(expected) or len(expected) > 10_000
+            or sum(size for size, _ in expected.values()) > 4 * 1024**3):
+        raise ValueError(f'Missing executable or excessive manifest inventory for {edition}')
+    return expected
+
+
+def inventory(root):
     actual = {}
-    for path in (root / 'payload').rglob('*'):
+    for path in root.rglob('*'):
         if path.is_symlink() or path.is_junction():
             raise ValueError('Candidate payload must not contain links')
-        relative = path.relative_to(root / 'payload')
+        relative = path.relative_to(root)
         reject_secrets(relative)
         if path.is_file():
             actual[relative.as_posix()] = (path.stat().st_size, digest(path))
-    required = {f'{edition}/{EXECUTABLE[edition]}', f'{edition}/yasomi-setup.exe'}
-    if actual != expected or not required.issubset(actual):
-        raise ValueError(f'Payload bytes differ from the qualified {edition} manifest')
+    return actual
+
+
+def difference(actual, expected):
+    missing = sorted(expected.keys() - actual.keys())
+    extra = sorted(actual.keys() - expected.keys())
+    changed = sorted(name for name in actual.keys() & expected.keys() if actual[name] != expected[name])
+    return (
+        f'missing={len(missing)} {missing[:5]!r}, extra={len(extra)} {extra[:5]!r}, '
+        f'changed={len(changed)} {[(name, expected[name], actual[name]) for name in changed[:5]]!r}'
+    )
+
+
+def extract_payload(archive, output, edition, expected):
+    with zipfile.ZipFile(archive) as source:
+        members = source.infolist()
+        names = {member.filename for member in members}
+        if len(names) != len(members) or names != expected.keys():
+            raise ValueError(f'ZIP paths differ from the qualified {edition} manifest')
+        for member in members:
+            mode = (member.external_attr >> 16) & 0xFFFF
+            if (member.is_dir() or stat.S_IFMT(mode) not in (0, stat.S_IFREG)
+                    or member.external_attr & 0x400 or member.flag_bits & 1
+                    or member.file_size != expected[member.filename][0]):
+                raise ValueError(f'Unsafe ZIP member or declared size: {member.filename[:200]!r}')
+        output.mkdir()
+        actual = {}
+        for member in members:
+            destination = output.joinpath(*member.filename.split('/'))
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            size = 0
+            sha = hashlib.sha256()
+            with source.open(member) as reader, destination.open('xb') as writer:
+                while block := reader.read(1024 * 1024):
+                    size += len(block)
+                    if size > member.file_size:
+                        raise ValueError(f'Extracted byte limit exceeded: {member.filename[:200]!r}')
+                    sha.update(block)
+                    writer.write(block)
+            actual[member.filename] = (size, sha.hexdigest())
+    if actual != expected:
+        raise ValueError(f'Payload bytes differ from the qualified {edition} manifest: {difference(actual, expected)}')
     return actual
 
 
@@ -80,8 +143,17 @@ def collect_candidate(root, edition, run_id, client_sha, installer_sha, engine_s
         origin.get('signed')) != ('Yasomi-Image-Search/' + REPOS[edition], client_sha,
                                   engine_sha, False):
         raise ValueError(f'Unexpected client provenance for {edition}')
-    actual = verify_payload(root, edition, version)
-    payload = root / 'payload' / edition
+    assets = read_json(root / 'actions-assets.json')
+    if assets.get('production_release') is not False:
+        raise ValueError('Expected development package inventory')
+    filename = f'yasomi-{edition}-{version}-windows-x86_64-unsigned.zip'
+    archive_sha = verify_asset(root, assets, filename)
+    expected = expected_payload(root, edition, version)
+    exploded = inventory(root / 'payload')
+    if exploded != expected:
+        print(f'{edition}: separately uploaded payload differs from the original manifest: {difference(exploded, expected)}')
+    actual = extract_payload(root / filename, root / 'verified-payload', edition, expected)
+    payload = root / 'verified-payload' / edition
     gui = read_json(payload / 'installer-source-provenance.json')
     if (gui.get('repository'), gui.get('commit'), gui.get('run_id'), gui.get('setup_sha256')) != (
         INSTALLER, installer_sha, str(run_id), actual[f'{edition}/yasomi-setup.exe'][1]
@@ -94,7 +166,11 @@ def collect_candidate(root, edition, run_id, client_sha, installer_sha, engine_s
             raise ValueError(f'Missing dependency evidence for {edition}: {file}')
     return payload, {
         'central_run_id': run_id, 'central_run_attempt': metadata['run_attempt'],
-        'central_artifact': name, 'client': origin, 'source_archive_sha256': verify_sources(root),
+        'central_artifact': name, 'portable_archive_sha256': archive_sha, 'client': origin,
+        'source_archive_sha256': {
+            component: verify_asset(root, assets, f'corresponding-{component}-source.zip')
+            for component in ('client', 'installer')
+        },
     }
 
 
@@ -107,6 +183,8 @@ def main():
     parser.add_argument('--engine-commit', required=True)
     parser.add_argument('--version', required=True)
     args = parser.parse_args()
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._+-]{0,100}', args.version):
+        raise ValueError('Unsafe version identifier')
     input_dir = pathlib.Path('qualified-editions')
     input_dir.mkdir()
     staging = pathlib.Path('combined-payload')

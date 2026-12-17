@@ -85,3 +85,4 @@ jobs:
           name: package-candidate-desktop-both-windows-x86_64
           path: combined-candidate/
           if-no-files-found: error
+          include-hidden-files: true
