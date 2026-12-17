@@ -1,0 +1,86 @@
+name: Android ARM64 physical device smoke
+on:
+  push:
+    branches: [qa/android-arm-device-farm]
+    paths:
+      - .github/workflows/android-arm-physical.yml
+      - scripts/android_arm_device_farm.py
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful central Android package run ID
+        default: '50031997697'
+        type: string
+      installer_commit:
+        description: Exact installer source commit of the package run
+        default: 0ffbf171b77fa7c6fa654f19e6b43a50a71bd707
+        type: string
+      physical:
+        description: Submit the APK to one AWS physical device (may consume paid device minutes)
+        default: false
+        type: boolean
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+jobs:
+  arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PACKAGE_RUN: ${{ inputs.run_id || '50031997697' }}
+      PACKAGE_SHA: ${{ inputs.installer_commit || '0ffbf171b77fa7c6fa654f19e6b43a50a71bd707' }}
+      CANDIDATE_ARTIFACT: package-candidate-mobile-android-aarch64
+      DEVICE_FARM_PROJECT: ${{ vars.YASOMI_DEVICE_FARM_PROJECT_ARN }}
+      DEVICE_FARM_DEVICE: ${{ vars.YASOMI_DEVICE_FARM_DEVICE_ARN }}
+      DEVICE_FARM_ROLE: ${{ vars.YASOMI_DEVICE_FARM_ROLE_ARN }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the central Android candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$PACKAGE_RUN" =~ ^[0-9]+$ && "$PACKAGE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGE_RUN"
+          gh api "$endpoint" | jq -e --arg sha "$PACKAGE_SHA" \
+            '.conclusion == "success" and .event == "workflow_dispatch" and .path == ".github/workflows/package.yml" and .head_sha == $sha'
+          artifact=$(gh api "$endpoint/artifacts" | jq -ec --arg name "$CANDIDATE_ARTIFACT" \
+            '[.artifacts[] | select(.name == $name and (.expired | not))] | if length == 1 then .[0] else error("Require one live candidate artifact") end')
+          id=$(jq -er '.id' <<< "$artifact")
+          digest=$(jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$artifact")
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > candidate.zip
+          printf '%s  candidate.zip\n' "${digest#sha256:}" | sha256sum --check
+          unzip -q candidate.zip -d candidate
+          mkdir evidence
+          jq -n --arg run "$PACKAGE_RUN" --arg commit "$PACKAGE_SHA" --arg id "$id" --arg digest "$digest" \
+            '{run_id:$run,installer_commit:$commit,artifact_id:$id,artifact_digest:$digest}' > evidence/artifact-provenance.json
+          cp candidate/source-provenance.json evidence/client-provenance.json
+          sdkmanager 'build-tools;36.0.0'
+      - name: Check physical device configuration
+        if: inputs.physical
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || -z "$DEVICE_FARM_PROJECT" || -z "$DEVICE_FARM_DEVICE" || -z "$DEVICE_FARM_ROLE" ]]; then
+            echo '::error::Physical submission requires main and the configured Device Farm project, device and OIDC role.'
+            exit 1
+          fi
+      - name: Get short-lived AWS access
+        if: inputs.physical
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          role-to-assume: ${{ vars.YASOMI_DEVICE_FARM_ROLE_ARN }}
+          aws-region: us-west-2
+      - name: Verify the ARM64 APK, sign a throwaway copy and optionally run it
+        env:
+          PHYSICAL: ${{ inputs.physical }}
+        run: |
+          args=()
+          if [[ "$PHYSICAL" == true ]]; then args+=(--physical); fi
+          python scripts/android_arm_device_farm.py candidate evidence "${args[@]}"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: android-arm64-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: warn
