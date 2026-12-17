@@ -1,4 +1,4 @@
-param([string]$ClientBundle,[ValidateSet('rust','flutter')][string]$ClientEdition,[string]$ClientOrigin)
+param([string]$ClientBundle,[ValidateSet('rust','flutter','both')][string]$ClientEdition,[string]$ClientOrigin)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Hosted runner only' }
 if ($env:YASOMI_RELEASE_PUBLIC_KEY) { throw 'Preserve an unexpected configured publisher build environment' }

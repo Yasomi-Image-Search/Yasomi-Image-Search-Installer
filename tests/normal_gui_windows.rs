@@ -165,12 +165,14 @@ fn normal_gui_install_upgrade_and_failure_preservation() {
     let evidence = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("qa/normal-gui");
     fs::create_dir_all(&evidence).unwrap();
     let actual_bundle = std::env::var_os("YASOMI_GUI_QA_CLIENT_BUNDLE").map(PathBuf::from);
-    let editions = if actual_bundle.is_some() {
-        let edition = std::env::var("YASOMI_GUI_QA_CLIENT_EDITION").unwrap();
-        assert!(edition == "rust" || edition == "flutter");
-        vec![edition]
-    } else {
-        vec!["rust".to_string(), "flutter".to_string()]
+    let selection = actual_bundle
+        .as_ref()
+        .map(|_| std::env::var("YASOMI_GUI_QA_CLIENT_EDITION").unwrap());
+    let editions = match selection.as_deref() {
+        Some("rust") => vec!["rust"],
+        Some("flutter") => vec!["flutter"],
+        Some("both") | None => vec!["rust", "flutter"],
+        Some(_) => panic!("unknown qualified client selection"),
     };
     let fixture = root.join("fixture source.rs");
     if actual_bundle.is_none() {
@@ -191,7 +193,11 @@ fn normal_gui_install_upgrade_and_failure_preservation() {
             let payload = package.join("payload").join(edition);
             fs::create_dir_all(&payload).unwrap();
             if let Some(source) = &actual_bundle {
-                copy(source, &payload);
+                if selection.as_deref() == Some("both") {
+                    copy(&source.join("payload").join(edition), &payload);
+                } else {
+                    copy(source, &payload);
+                }
             } else {
                 let executable = if edition == "rust" {
                     "yasomi-desktop.exe"
@@ -211,8 +217,8 @@ fn normal_gui_install_upgrade_and_failure_preservation() {
                     )
                     .unwrap();
                 }
+                fs::copy(&original, payload.join("yasomi-setup.exe")).unwrap();
             }
-            fs::copy(&original, payload.join("yasomi-setup.exe")).unwrap();
             fs::write(payload.join("qa-version.txt"), version).unwrap();
         }
         run(Command::new(env!("CARGO_BIN_EXE_yasomi-package"))
@@ -234,7 +240,7 @@ fn normal_gui_install_upgrade_and_failure_preservation() {
             fs::write(
                 package
                     .join("payload")
-                    .join(&editions[0])
+                    .join(editions[0])
                     .join("qa-version.txt"),
                 b"corrupt after signing",
             )
@@ -258,10 +264,31 @@ fn normal_gui_install_upgrade_and_failure_preservation() {
             .arg(configuration)
             .creation_flags(0x08000000));
     };
+    let verify_client_bytes = || {
+        if let Some(source) = &actual_bundle {
+            for edition in &editions {
+                let expected = if selection.as_deref() == Some("both") {
+                    source.join("payload").join(edition)
+                } else {
+                    source.clone()
+                };
+                let installed = inventory(&target.join(edition));
+                for (relative, bytes) in inventory(&expected) {
+                    assert_eq!(
+                        installed.get(&relative),
+                        Some(&bytes),
+                        "{edition}/{relative}"
+                    );
+                }
+            }
+        }
+    };
     invoke("install", "install", true);
     assert_eq!(installed(&target).unwrap().unwrap().version, "0.1.0");
+    verify_client_bytes();
     invoke("upgrade", "install", true);
     assert_eq!(installed(&target).unwrap().unwrap().version, "0.2.0");
+    verify_client_bytes();
     assert_eq!(
         fs::read(&preferences).unwrap(),
         b"preferences outside binary directory must survive"
@@ -272,7 +299,7 @@ fn normal_gui_install_upgrade_and_failure_preservation() {
             fs::OpenOptions::new()
                 .read(true)
                 .share_mode(0)
-                .open(target.join(&editions[0]).join("qa-version.txt"))
+                .open(target.join(editions[0]).join("qa-version.txt"))
                 .unwrap()
         });
         invoke(name, "install", false);

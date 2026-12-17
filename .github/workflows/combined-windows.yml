@@ -1,0 +1,87 @@
+name: Qualify both Windows desktop editions in one installer
+on:
+  workflow_dispatch:
+    inputs:
+      rust_run:
+        description: Successful central Rust Windows package run
+        required: true
+        type: string
+      rust_commit:
+        description: Exact Rust desktop source revision
+        required: true
+        type: string
+      flutter_run:
+        description: Successful central Flutter Windows package run
+        required: true
+        type: string
+      flutter_commit:
+        description: Exact Flutter desktop source revision
+        required: true
+        type: string
+      installer_commit:
+        description: Exact Installer main source used by both package runs
+        required: true
+        type: string
+      engine_commit:
+        description: Exact Engine revision required in both candidates
+        required: true
+        type: string
+      version:
+        description: Version present in both Windows package manifests
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  combined:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify both exact-source central packages and assemble one bundle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUST_RUN: ${{ inputs.rust_run }}
+          RUST_SHA: ${{ inputs.rust_commit }}
+          FLUTTER_RUN: ${{ inputs.flutter_run }}
+          FLUTTER_SHA: ${{ inputs.flutter_commit }}
+          INSTALLER_SHA: ${{ inputs.installer_commit }}
+          ENGINE_SHA: ${{ inputs.engine_commit }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          python scripts/combined_windows.py --rust-run "$RUST_RUN" --rust-commit "$RUST_SHA" \
+            --flutter-run "$FLUTTER_RUN" --flutter-commit "$FLUTTER_SHA" \
+            --installer-commit "$INSTALLER_SHA" --engine-commit "$ENGINE_SHA" --version "$RELEASE_VERSION"
+      - name: Require unset production trust and confirm all setup copies are unsigned
+        run: |
+          if ($env:YASOMI_RELEASE_PUBLIC_KEY) { throw 'Unexpected production trust' }
+          foreach ($file in @('yasomi-setup.exe','payload/rust/yasomi-setup.exe','payload/flutter/yasomi-setup.exe')) {
+            $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path combined-candidate $file)
+            if ($signature.Status -ne 'NotSigned') { throw "Unexpected setup signing status for $file" }
+          }
+      - name: Build test tools and exercise both real payloads with ephemeral test trust
+        run: |
+          cargo build --locked --release --bins
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item -LiteralPath combined-candidate/yasomi-setup.exe -Destination target/release/yasomi-setup.exe -Force
+          ./scripts/actions_windows_normal_gui.ps1 -ClientBundle combined-candidate -ClientEdition both -ClientOrigin combined-candidate/source-provenance.json
+          $scope = Get-Content -Raw -LiteralPath qa/normal-gui/scope.json | ConvertFrom-Json
+          if ($scope.fixture_payload -or !$scope.client_origin.editions.rust -or !$scope.client_origin.editions.flutter) { throw 'Missing real combined GUI proof' }
+          $restoration = Get-Content -Raw -LiteralPath qa/normal-gui/original-executable-restoration.json | ConvertFrom-Json
+          $hash = (Get-FileHash -LiteralPath combined-candidate/yasomi-setup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if (!$restoration.restored -or !$restoration.private_key_removed -or $restoration.restored_sha256 -ne $hash) { throw 'The packaged setup or test cleanup did not verify' }
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: combined-windows-gui-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: qa/normal-gui/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: package-candidate-desktop-both-windows-x86_64
+          path: combined-candidate/
+          if-no-files-found: error
