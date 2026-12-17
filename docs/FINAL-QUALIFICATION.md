@@ -28,6 +28,14 @@ After both final desktop Windows producers and source locks qualify, dispatch th
 gh workflow run compare-releases.yml --repo Yasomi-Image-Search/Yasomi-Image-Search-Installer --ref $INSTALLER_REF -f rust_run=$RUST_RUN -f rust_commit=$RUST_SHA -f flutter_run=$FLUTTER_RUN -f flutter_commit=$FLUTTER_SHA -f engine_commit=$Engine
 ```
 
+After both central Windows package runs succeed, dispatch the combined setup candidate. Use the same qualified client SHAs and the Installer SHA used by both package runs:
+
+```powershell
+gh workflow run combined-windows.yml --repo Yasomi-Image-Search/Yasomi-Image-Search-Installer --ref $INSTALLER_REF -f rust_run=$RUST_WINDOWS_PACKAGE_RUN -f rust_commit=$RUST_SHA -f flutter_run=$FLUTTER_WINDOWS_PACKAGE_RUN -f flutter_commit=$FLUTTER_SHA -f installer_commit=$PACKAGE_INSTALLER_SHA -f engine_commit=$Engine -f version=$VERSION
+```
+
+The combined artifact contains the portable archive, both payload directories, an unsigned setup and manifest, notice inventories, corresponding source archives, and checksums. The hosted normal setup test selects both actual apps and verifies the installed bytes after install and upgrade. The package still needs a publisher-trusted setup build and a signed manifest for distribution.
+
 Require schema2, workload `yasomi-openverse-moon-full-v1`, common normalized-response-ready and encoded-thumbnail-byte arrival definitions, and the complete controller workflow. Retain every original attempt/failure, capture waits, renderer and sampling/clock definitions. Do not compare legacy decoded-thumbnail and byte-arrival fields, adjust unequal capture waits into a speed claim, or infer GPU/energy/first-paint measurements. There is no automatic production publication or signing assumption.
 
 The independent normal GUI test with inert fixtures passed at source `a8758f37314093fa63c199c5d29fa5eff1207cee`. Progress reached 1 on install and upgrade. The GUI rejected a bad signature at 0, payload corruption at 0.9, and a locked activation after staging reached 1. It preserved the installed version and inventory through each failure and completed two-click uninstall. Seed removal and restoration to original SHA `d1fd6f8c7d353b2c0b2f75667ca8add62dcbbacf8abbbbb8b64c1d2294471f88` passed. An opaque region obscures the bottom update controls in the PrintWindow captures. [Fixture run 49865875591](https://github.com/Yasomi-Image-Search/Yasomi-Image-Search-Installer/actions/runs/49865875591)

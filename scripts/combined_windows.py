@@ -39,6 +39,30 @@ def verify_sources(root):
     return sources
 
 
+def verify_payload(root, edition, version):
+    manifest = read_json(root / 'manifest.json')
+    if (manifest.get('schema'), manifest.get('version'), manifest.get('platform'),
+        manifest.get('architecture')) != (1, version, 'windows', 'x86_64'):
+        raise ValueError(f'Unexpected package manifest for {edition}')
+    expected = {}
+    for row in manifest['files']:
+        if row['edition'] != edition or row['path'] in expected:
+            raise ValueError(f'Unexpected or duplicate entry for {edition}')
+        expected[row['path']] = (row['bytes'], row['sha256'])
+    actual = {}
+    for path in (root / 'payload').rglob('*'):
+        if path.is_symlink() or path.is_junction():
+            raise ValueError('Candidate payload must not contain links')
+        relative = path.relative_to(root / 'payload')
+        reject_secrets(relative)
+        if path.is_file():
+            actual[relative.as_posix()] = (path.stat().st_size, digest(path))
+    required = {f'{edition}/{EXECUTABLE[edition]}', f'{edition}/yasomi-setup.exe'}
+    if actual != expected or not required.issubset(actual):
+        raise ValueError(f'Payload bytes differ from the qualified {edition} manifest')
+    return actual
+
+
 def collect_candidate(root, edition, run_id, client_sha, installer_sha, engine_sha, version):
     metadata = json.loads(subprocess.check_output(
         ['gh', 'api', f'repos/{INSTALLER}/actions/runs/{run_id}'], encoding='utf-8'))
@@ -56,27 +80,8 @@ def collect_candidate(root, edition, run_id, client_sha, installer_sha, engine_s
         origin.get('signed')) != ('Yasomi-Image-Search/' + REPOS[edition], client_sha,
                                   engine_sha, False):
         raise ValueError(f'Unexpected client provenance for {edition}')
-
-    manifest = read_json(root / 'manifest.json')
-    if (manifest.get('schema'), manifest.get('version'), manifest.get('platform'),
-        manifest.get('architecture')) != (1, version, 'windows', 'x86_64'):
-        raise ValueError(f'Unexpected package manifest for {edition}')
+    actual = verify_payload(root, edition, version)
     payload = root / 'payload' / edition
-    expected = {}
-    for row in manifest['files']:
-        if row['edition'] != edition or row['path'] in expected:
-            raise ValueError(f'Unexpected or duplicate entry for {edition}')
-        expected[row['path']] = (row['bytes'], row['sha256'])
-    actual = {}
-    for path in (root / 'payload').rglob('*'):
-        if path.is_symlink() or path.is_junction():
-            raise ValueError('Candidate payload must not contain links')
-        relative = path.relative_to(root / 'payload')
-        reject_secrets(relative)
-        if path.is_file():
-            actual[relative.as_posix()] = (path.stat().st_size, digest(path))
-    if actual != expected or f'{edition}/{EXECUTABLE[edition]}' not in actual:
-        raise ValueError(f'Payload bytes differ from the qualified {edition} manifest')
     gui = read_json(payload / 'installer-source-provenance.json')
     if (gui.get('repository'), gui.get('commit'), gui.get('run_id'), gui.get('setup_sha256')) != (
         INSTALLER, installer_sha, str(run_id), actual[f'{edition}/yasomi-setup.exe'][1]
