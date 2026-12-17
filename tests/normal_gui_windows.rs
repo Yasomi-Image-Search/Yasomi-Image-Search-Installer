@@ -189,7 +189,7 @@ fn normal_gui_install_upgrade_and_failure_preservation() {
         let package = root.join(name);
         fs::create_dir(&package).unwrap();
         fs::copy(&setup, package.join("yasomi-setup.exe")).unwrap();
-        for edition in &editions {
+        for &edition in &editions {
             let payload = package.join("payload").join(edition);
             fs::create_dir_all(&payload).unwrap();
             if let Some(source) = &actual_bundle {
@@ -266,7 +266,7 @@ fn normal_gui_install_upgrade_and_failure_preservation() {
     };
     let verify_client_bytes = || {
         if let Some(source) = &actual_bundle {
-            for edition in &editions {
+            for &edition in &editions {
                 let expected = if selection.as_deref() == Some("both") {
                     source.join("payload").join(edition)
                 } else {
