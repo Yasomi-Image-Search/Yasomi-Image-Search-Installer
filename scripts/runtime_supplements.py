@@ -13,6 +13,10 @@ from runtime_notices import MAX_TEXT, pom_licenses, pom_parent, text_bytes
 
 APACHE_URL = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
 APACHE_DECLARATIONS = {APACHE_URL, 'http://www.apache.org/licenses/LICENSE-2.0.txt'}
+RETAINED_PARENT_URL = ('https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/'
+                       '26.0-android/guava-parent-26.0-android.pom')
+RETAINED_PARENT_SHA256 = 'f8698ab46ca996ce889c1afc8ca4f25eb8ac6b034dc898d4583742360016cc04'
+RETAINED_PARENT_PATH = pathlib.Path(__file__).resolve().parents[1] / 'docs/evidence/guava-parent-26.0-android.pom'
 
 
 def publisher_url(url):
@@ -67,10 +71,21 @@ def resolve(root):
                 continue
             group, name, version = (parent[key] for key in ('groupId', 'artifactId', 'version'))
             url = f'https://repo.maven.apache.org/maven2/{group.replace(".", "/")}/{name}/{version}/{name}-{version}.pom'
-            reference = retain(download(url, 2 * 1024**2), '.pom')
+            retained = url == RETAINED_PARENT_URL
+            if retained:
+                # Previously obtained from this exact publisher URL in hosted run 49099978382.
+                if RETAINED_PARENT_PATH.stat().st_size != 10180:
+                    raise ValueError('Retained parent POM size mismatch')
+                body = RETAINED_PARENT_PATH.read_bytes()
+                if hashlib.sha256(body).hexdigest() != RETAINED_PARENT_SHA256:
+                    raise ValueError('Retained parent POM identity mismatch')
+            else:
+                body = download(url, 2 * 1024**2)
+            reference = retain(body, '.pom')
             declarations = pom_licenses(root / reference['path'])
             records.append({'kind': 'inherited_pom', 'component_id': component['id'], 'child_pom': pom['retained_input'],
-                            'parent': parent, 'source_url': url, 'file': reference, 'declared_licenses': declarations})
+                            'parent': parent, 'source_url': url, 'file': reference, 'declared_licenses': declarations,
+                            'retained_from_run': 49099978382 if retained else None})
             if any(license['url'] in APACHE_DECLARATIONS for license in declarations):
                 apache_components.append(component['id'])
     if apache_components:
