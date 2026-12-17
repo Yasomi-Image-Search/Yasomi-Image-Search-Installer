@@ -57,7 +57,9 @@ jobs:
           jq -n --arg run "$PACKAGE_RUN" --arg commit "$PACKAGE_SHA" --arg id "$id" --arg digest "$digest" \
             '{run_id:$run,installer_commit:$commit,artifact_id:$id,artifact_digest:$digest}' > evidence/artifact-provenance.json
           cp candidate/source-provenance.json evidence/client-provenance.json
-          sdkmanager 'build-tools;36.0.0'
+          if [[ ! -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
       - name: Check physical device configuration
         if: inputs.physical
         run: |
