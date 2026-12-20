@@ -92,8 +92,9 @@ def stage(assets, evidence, temporary):
             run = api(f'actions/runs/{run_id}')
             if run['conclusion'] != 'success' or run['path'] != '.github/workflows/package.yml':
                 raise ValueError(f'Package run {run_id} lacks successful central qualification')
-            if VERSION == '0.1.1' and run['head_branch'] != 'main':
-                raise ValueError(f'Expected a central package run on main for {label}')
+            if VERSION == '0.1.1' and (run['head_branch'] != 'main'
+                                       or run['head_sha'] != os.environ['RELEASE_TARGET']):
+                raise ValueError(f'Expected {label} to be qualified at the exact Installer release commit')
             run_records[run_id] = run
         artifact = api(f'actions/artifacts/{artifact_id}')
         if artifact['workflow_run']['id'] != run_id or artifact['expired']:

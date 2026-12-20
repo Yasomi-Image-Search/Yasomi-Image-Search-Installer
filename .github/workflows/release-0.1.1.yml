@@ -28,7 +28,7 @@ on:
 permissions:
   contents: read
 env:
-  RELEASE_TARGET: ea9cc9b8ac0e3b2ecdd2895576a39cc7ebe0e974
+  RELEASE_TARGET: ${{ github.sha }}
   RELEASE_TAG: v0.1.1
   RELEASE_VERSION: '0.1.1'
 jobs:
@@ -46,8 +46,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50177386273" | jq -e --arg sha "$RELEASE_TARGET" \
-            '.conclusion == "success" and .head_branch == "main" and .head_sha == $sha and .path == ".github/workflows/ci.yml"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RELEASE_TARGET&branch=main&event=push&status=success" \
+            | jq -e --arg sha "$RELEASE_TARGET" 'any(.workflow_runs[]; .conclusion == "success" and .head_branch == "main" and .head_sha == $sha)'
       - name: Stage and verify the exact qualified package bytes
         env:
           GH_TOKEN: ${{ github.token }}
