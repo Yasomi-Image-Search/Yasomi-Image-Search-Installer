@@ -11,7 +11,7 @@ import tempfile
 from zipfile import ZipFile
 
 
-VERSION = '0.1.0'
+VERSION = os.environ.get('RELEASE_VERSION', '0.1.0')
 REPO = 'Yasomi-Image-Search/Yasomi-Image-Search-Installer'
 # Label, successful central package run, exact artifact ID, selected formats, source evidence.
 INPUTS = (
@@ -47,14 +47,53 @@ def copy_member(archive, member, output):
         shutil.copyfileobj(original, copy)
 
 
+def configured_inputs():
+    if VERSION == '0.1.0':
+        return INPUTS
+    if VERSION != '0.1.1':
+        raise ValueError(f'Unsupported release version {VERSION}')
+    platform_runs = {
+        'rust-windows': int(os.environ['RUST_WINDOWS_RUN']),
+        'flutter-windows': int(os.environ['FLUTTER_WINDOWS_RUN']),
+        'rust-linux': int(os.environ['RUST_LINUX_RUN']),
+        'flutter-linux': int(os.environ['FLUTTER_LINUX_RUN']),
+    }
+    android = os.environ.get('ANDROID_RUN')
+    if android:
+        platform_runs['mobile-android'] = int(android)
+    if min(platform_runs.values()) <= 0 or len(set(platform_runs.values())) != len(platform_runs):
+        raise ValueError('Each platform requires its own successful qualification run')
+    results = []
+    artifacts_by_run = {}
+    for label, _, _, formats, has_sources in INPUTS:
+        pieces = label.split('-')
+        platform = '-'.join(pieces[:2])
+        if platform not in platform_runs:
+            continue
+        run = platform_runs[platform]
+        if run not in artifacts_by_run:
+            artifacts_by_run[run] = api(f'actions/runs/{run}/artifacts?per_page=100')['artifacts']
+        name = (f'package-candidate-{platform}-{"aarch64" if platform == "mobile-android" else "x86_64"}'
+                if len(pieces) == 2 else
+                f'linux-{pieces[0]}-{pieces[2]}-candidate-and-qa')
+        matching = [item['id'] for item in artifacts_by_run[run]
+                    if item['name'] == name and not item['expired']]
+        if len(matching) != 1:
+            raise ValueError(f'Expected one live {name} artifact from run {run}')
+        results.append((label, run, matching[0], formats, has_sources))
+    return results
+
+
 def stage(assets, evidence, temporary):
     run_records = {}
     manifest = []
-    for label, run_id, artifact_id, formats, has_sources in INPUTS:
+    for label, run_id, artifact_id, formats, has_sources in configured_inputs():
         if run_id not in run_records:
             run = api(f'actions/runs/{run_id}')
             if run['conclusion'] != 'success' or run['path'] != '.github/workflows/package.yml':
                 raise ValueError(f'Package run {run_id} lacks successful central qualification')
+            if VERSION == '0.1.1' and run['head_branch'] != 'main':
+                raise ValueError(f'Expected a central package run on main for {label}')
             run_records[run_id] = run
         artifact = api(f'actions/artifacts/{artifact_id}')
         if artifact['workflow_run']['id'] != run_id or artifact['expired']:

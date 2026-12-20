@@ -1,0 +1,107 @@
+name: Yasomi 0.1.1 prerelease
+on:
+  workflow_dispatch:
+    inputs:
+      rust_windows:
+        description: Qualified Rust Windows package run ID
+        type: string
+        required: true
+      flutter_windows:
+        description: Qualified Flutter Windows package run ID
+        type: string
+        required: true
+      rust_linux:
+        description: Qualified Rust Linux package run ID
+        type: string
+        required: true
+      flutter_linux:
+        description: Qualified Flutter Linux package run ID
+        type: string
+        required: true
+      android:
+        description: Optional qualified unsigned Android developer package run ID
+        type: string
+      publish:
+        description: Publish the verified unsigned prerelease from main
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  RELEASE_TARGET: ea9cc9b8ac0e3b2ecdd2895576a39cc7ebe0e974
+  RELEASE_TAG: v0.1.1
+  RELEASE_VERSION: '0.1.1'
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Require passing Installer main CI at the release target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50177386273" | jq -e --arg sha "$RELEASE_TARGET" \
+            '.conclusion == "success" and .head_branch == "main" and .head_sha == $sha and .path == ".github/workflows/ci.yml"'
+      - name: Stage and verify the exact qualified package bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUST_WINDOWS_RUN: ${{ inputs.rust_windows }}
+          FLUTTER_WINDOWS_RUN: ${{ inputs.flutter_windows }}
+          RUST_LINUX_RUN: ${{ inputs.rust_linux }}
+          FLUTTER_LINUX_RUN: ${{ inputs.flutter_linux }}
+          ANDROID_RUN: ${{ inputs.android }}
+        run: |
+          python scripts/stage_release.py
+          (cd release-assets && sha256sum --check SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: staged-yasomi-0.1.1
+          path: release-assets/
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    needs: stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency: publish-yasomi-0.1.1
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: staged-yasomi-0.1.1
+          path: release-assets
+      - name: Upload to a draft, verify hosted asset digests, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd release-assets && sha256sum --check SHA256SUMS)
+          gh release create "$RELEASE_TAG" release-assets/* --draft --prerelease --latest=false \
+            --target "$RELEASE_TARGET" --title 'Yasomi Image Search 0.1.1' --notes-file docs/releases/0.1.1.md
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets | length' > asset-count
+          test "$(cat asset-count)" -eq "$(find release-assets -maxdepth 1 -type f | wc -l)"
+          gh api "repos/$GH_REPO/releases" --paginate --slurp | jq -er --arg tag "$RELEASE_TAG" \
+            '[.[][] | select(.tag_name == $tag and .draft and .prerelease)] | if length == 1 then .[0].id else error("Expected one draft") end' > release-id
+          gh api "repos/$GH_REPO/releases/$(cat release-id)/assets" --paginate --slurp | jq -er \
+            '.[][] | select(.state == "uploaded") | [.digest, .name] | @tsv' > uploaded-assets
+          (
+            cd release-assets
+            while IFS=$'\t' read -r digest name; do
+              [[ "$name" != */* && -f "$name" && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+              printf '%s  %s\n' "${digest#sha256:}" "$name" | sha256sum --check
+            done < ../uploaded-assets
+          )
+          test "$(wc -l < uploaded-assets)" -eq "$(cat asset-count)"
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
+          gh release view "$RELEASE_TAG" --json url,isDraft,isPrerelease --jq \
+            'select(.isDraft == false and .isPrerelease == true).url' | tee -a "$GITHUB_STEP_SUMMARY"

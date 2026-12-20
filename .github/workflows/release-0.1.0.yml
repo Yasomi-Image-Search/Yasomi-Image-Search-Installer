@@ -4,7 +4,7 @@ on:
     branches: [release/yasomi-0.1.0]
     paths:
       - .github/workflows/release-0.1.0.yml
-      - scripts/stage_release_0_1_0.py
+      - scripts/stage_release.py
       - docs/releases/0.1.0.md
   workflow_dispatch:
     inputs:
@@ -38,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python scripts/stage_release_0_1_0.py
+          python scripts/stage_release.py
           (cd release-assets && sha256sum --check SHA256SUMS)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
